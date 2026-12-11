@@ -35,24 +35,19 @@ AFRAME.registerComponent('hint-card', {
     // Dark translucent rounded panel (a plain three.js mesh attached to this entity).
     const panel = new THREE.Mesh(
       roundedRect(w, h, 0.02),
-      new THREE.MeshBasicMaterial({ color: '#14181f', transparent: true, opacity: 0.85 }),
+      new THREE.MeshBasicMaterial({ color: '#808080', transparent: true, opacity: 0.85 }),
     );
     this.el.setObject3D('panel', panel);
 
-    // Coloured accent stripe + three text labels, built as small child entities.
-    this.stripe = this.addChild({
-      geometry: `primitive: plane; width: 0.014; height: ${h - 0.03}`,
-    });
-    this.stripe.setAttribute('position', `${-w / 2 + 0.012} 0 0.001`);
     this.title = this.addText(
-      { color: '#fff', width: w * 1.0, wrapCount: 22 },
+      { color: '#000000', width: w * 1.0, wrapCount: 22 },
       -w / 2 + 0.04,
       h / 2 - 0.03,
     );
     this.body = this.addText(
-      { color: '#d6dbe4', width: w * 0.9, wrapCount: 30 },
-      -w / 2 + 0.04,
-      h / 2 - 0.08,
+      { color: '#000000', width: w * 1.5, wrapCount: 39, align: 'center' },
+      -w / 2 - 0.15,
+      h / 2 - 0.12,
     );
     this.tagEl = this.addText(
       { color: '#fff', width: w * 0.6, wrapCount: 24, align: 'right' },
@@ -68,7 +63,6 @@ AFRAME.registerComponent('hint-card', {
 
   update() {
     const d = this.data;
-    this.stripe.setAttribute('material', { shader: 'flat', color: d.accent });
     this.title.setAttribute('text', 'value', d.title);
     this.body.setAttribute('text', 'value', d.text);
     this.tagEl.setAttribute('text', { value: d.tag.toUpperCase(), color: d.accent });

@@ -1,12 +1,4 @@
-// recipe-steps — pattern "step through content": Next ... Next ... Done.
-//
-// Concepts: array properties in the schema (comma separated), updating a card's text and a
-// button's label from code, events bubbling from a button up to its object.
-//
-// Use:  <a-entity class="interactive" toggle-hint="target: #recipe-hint"
-//                 recipe-steps="hint: #recipe-hint; steps: Boil water, Add tea bag, Wait 3 minutes">
-// The hint needs a button with event `recipe-next` (id `recipe-next`).
-AFRAME.registerComponent('recipe-steps', {
+AFRAME.registerComponent('tutorial-steps', {
   schema: {
     hint: { type: 'selector' },
     steps: { type: 'array', default: ['Step one', 'Step two'] }, // no commas inside a step!
@@ -14,7 +6,7 @@ AFRAME.registerComponent('recipe-steps', {
 
   init() {
     this.index = 0;
-    this.nextBtn = this.data.hint.querySelector('#recipe-next');
+    this.nextBtn = this.data.hint.querySelector('#tutorial-next');
     this.onNext = () => {
       if (this.index < this.data.steps.length - 1) {
         this.index++;
@@ -25,7 +17,7 @@ AFRAME.registerComponent('recipe-steps', {
         this.render();
       }
     };
-    this.el.addEventListener('recipe-next', this.onNext);
+    this.el.addEventListener('tutorial-next', this.onNext);
     this.render();
   },
 
@@ -40,6 +32,6 @@ AFRAME.registerComponent('recipe-steps', {
   },
 
   remove() {
-    this.el.removeEventListener('recipe-next', this.onNext);
+    this.el.removeEventListener('tutorial-next', this.onNext);
   },
 });

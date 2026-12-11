@@ -8,7 +8,7 @@
 const THREE = AFRAME.THREE;
 
 AFRAME.registerComponent('face-camera', {
-  schema: { yOnly: { default: false } },
+  schema: { yOnly: { default: true } },
 
   init() {
     this.target = new THREE.Vector3(); // reused every frame

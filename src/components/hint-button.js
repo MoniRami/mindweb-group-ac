@@ -17,8 +17,8 @@ AFRAME.registerComponent('hint-button', {
     event: { default: 'hint-close' },
     width: { default: 0.2 },
     height: { default: 0.07 },
-    color: { type: 'color', default: '#3b4658' },
-    hoverColor: { type: 'color', default: '#6f87ad' },
+    color: { type: 'color', default: '#9f35ad' },
+    hoverColor: { type: 'color', default: '#d06fdd' },
   },
 
   init() {
@@ -54,7 +54,7 @@ AFRAME.registerComponent('hint-button', {
       anchor: 'center',
       width: this.data.height * 5,
       wrapCount: 14,
-      color: '#fff',
+      color: '#000000',
     });
   },
 
