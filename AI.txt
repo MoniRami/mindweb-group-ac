@@ -1,0 +1,65 @@
+MINDWEB — AI use declaration
+Date: 2026-12-13
+Tool: OpenAI Codex (GPT-6.2-sol)
+
+Scope of this contribution
+The group supplied the MINDWEB presentation and grading sheet. In this session
+the user asked for a 6DoF mind map, a visual refinement and in-map AI suggestions.
+Codex translated the group's startup storyboard into an A-Frame scene and
+implemented the requested prototype interactions. The revised spatial layout and
+pastel palette are based on the group's storyboard (refined sketch, slide 4).
+
+Code and content generated or substantially modified by Codex
+- mindweb/index.html and src/mindweb.css: workspace layout, spatial scene and
+  interaction copy.
+- src/components/spatial-mind-map.js: example map, map editing, connections,
+  undo/redo, controller manipulation, the expandable body menu and the AI
+  suggestion demo.
+- src/mindweb.js and vite.config.js: entry point and production build wiring.
+- tests/smoke.spec.js and playwright.config.js: rubric-based workflow checks
+  and prototype screenshots.
+- ABGABE.txt: flow annotations and criteria evidence based on the group's slides.
+- AI.txt: this declaration.
+
+The in-app suggestion titles and explanations were authored with Codex in this
+session. The prototype picks from these local demo suggestions. No model is
+called at runtime and no map data is sent to an AI service.
+
+Process and iteration
+Codex first reviewed the existing scene, then used the prototype slide to
+prioritize creating spatial notes and connecting them. The optional Add, Skip
+and Why? interaction follows the refined sketch. The native A-Frame/WebXR camera
+and controller setup was reused and the graph was placed in world coordinates.
+The build entry was updated from the former stage pages to the MINDWEB page.
+The rubric-guided pass added opt-in demo suggestions and reversible styling.
+Codex reviewed the browser screenshots and moved new notes into available
+positions within the opening view after observing clipped cards.
+The first menu iteration followed a controller. The user clarified that a
+small body-relative shortcut should open the full menu. Codex reused the map
+actions and made the same spatial interaction available in the desktop demo.
+The Vite configuration also enables polling on Windows mounts in WSL so the
+running development server sees edits made in Windows.
+After the user specified that the viewer must stand in the map's center,
+Codex arranged starter notes in a world-space ring, placed new notes near
+the current heading or parent note, and routed crossings around the center.
+The user later approved a Follow me switch. It translates the ring with the
+viewer on the horizontal plane and can pin it in place again.
+Codex added the requested Adjust controls for recentering at the viewer and
+stepwise changes to size, height and heading.
+After reviewing the long lines in the 360° opening view, the user asked for
+the previous compact cluster. Codex restored it and kept placement around
+the viewer available for new notes.
+After the user pointed out the overlap between the body menu and sidebar,
+Codex made the desktop sidebar opt-in and moved desktop text entry to a
+small dialog shared by both entry points.
+
+Verification by Codex
+The Ubuntu production build completed. An automated Chromium check covered
+note selection, creation and linking, suggestion explanation, dismissal and
+acceptance, and undo/redo. The body menu was tested with desktop clicks and
+simulated viewer and controller movement, including grip and note rotation.
+Physical headset testing remains for the group.
+
+Before submitting, the group should append its own edits, manual checks and
+headset test results, and record any other AI tools used. Keep the prompts from
+this session with the group's submission materials.

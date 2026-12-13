@@ -4,133 +4,194 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" href="data:," />
-    <title>MINDWEB</title>
+    <title>MINDWEB · Startup map</title>
     <script type="module" src="/src/mindweb.js"></script>
   </head>
-  <!-- data-debug="off": the event log is hidden. Add ?debug=1 to the URL to see it. -->
   <body data-debug="off">
-    <!-- xr-buttons: shows both the VR and the AR (passthrough) button where supported. -->
-    <a-scene
-      xr-buttons
-      background="color: #cfd8e3"
-      input-mode
-      cursor="rayOrigin: mouse"
-      raycaster="objects: .interactive"
-    >
-      <a-entity light="type: ambient; intensity: 1.0; color: #fff"></a-entity>
-      <a-entity light="type: directional; intensity: 0.7" position="1 3 2"></a-entity>
-
-      <!-- CAMERA RIG (eye height 1.6 m on desktop; in VR the real head pose takes over).
-           The two hands are Quest controllers: trigger = click. input-mode removes them for ?input=gaze. -->
-      <a-entity id="rig" position="0 0 0" wasd-controls thumbstick-move="hand: #left-hand">
-        <a-entity id="head" camera position="0 1.6 0" look-controls></a-entity>
-
-      <!-- Welcome Card -->
-      <a-entity
-          id="welcome-card"
-          hint-card="title: Welcome to MINDWEB; color: #FFFFFF; width: 0.5; height: 0.1"
-          scale="2 2 2"
-          position="0 2.2 -1"
-      ></a-entity>
-
-      <!-- AI Summary, camera-locked -->
-      <a-entity
-            id="summary-card"
-            position="1.2 2.2 -1"
-            hint-card="title: AI Summary; text: ... ; tag: camera-locked; accent: #FFFFFF; width: 0.4; height: 0.25"
-            position-label="offsetY: -0.12; offsetZ: 0; width: 0.4"
-      ></a-entity>
-
-        <a-entity
-          id="left-hand"
-          laser-controls="hand: left"
-          raycaster="objects: .interactive"
-        ></a-entity>
-        <a-entity
-          id="right-hand"
-          laser-controls="hand: right"
-          raycaster="objects: .interactive"
-        ></a-entity>
-      </a-entity>
-
-      <!-- Wrist Menu, head-locked for now -->
-      <a-entity
-          id="wrist-menu"
-          hint-card="title: Wrist Menu; text: Select \n \n Connect \n \n Undo \n \n Redo ; tag: head-locked; accent: #FFFFFF; width: 0.3; height: 0.3"
-          lazy-follow="distance: 0.8; height: 0.1; deadZone: 45; speed: 3"
-          position-label="offsetY: -0.12; offsetZ: 0; width: 0.4"
-      ></a-entity>
-
-      <a-plane
-        id="floor"
-        hide-on-enter-ar
-        rotation="-90 0 0"
-        width="6"
-        height="6"
-        color="#8f9aa8"
-      ></a-plane>
-      <a-plane
-        id="wall"
-        hide-on-enter-ar
-        position="0 1.5 -1.6"
-        width="6"
-        height="3"
-        color="#FFFFFF"
-      ></a-plane>
-
-      <!-- Debug overlay (?debug=1): the last events, so you can see that they fire. -->
-      <a-entity id="event-log" event-log position="-1 2.3 -1.59"></a-entity>
-
-      <!-- Tutorial -->
-      <a-entity
-        id="tutorial"
-        position="-0.45 1.3 -0.8"
-        hover-highlight
-        toggle-hint="target: #tutorial-hint"
-        tutorial-steps="hint: #tutorial-hint; steps: Add notes, Connect the notes, Style the notes, AI can suggest new ideas"
+    <header class="site-header">
+      <a class="wordmark" href="../">
+        Mind
+        <span>web</span>
+      </a>
+      <p>
+        Workspace
+        <span aria-hidden="true">/</span>
+        Startup map
+      </p>
+      <button
+        id="desktop-tools-toggle"
+        type="button"
+        aria-controls="map-tools"
+        aria-expanded="false"
       >
-        <a-box
-          class="interactive"
-          width="0.26"
-          height="0.22"
-          depth="0.1"
-          position="0 0.1 0"
-          material="opacity: 0; transparent: true; depthWrite: false"
-        ></a-box>
-        <a-box
-          width="0.4"
-          height="0.15"
-          depth="0.01"
-          position="0 0.085 0"
-          rotation="0 0 0"
-          color="#D051DB"
+        Desktop tools
+      </button>
+    </header>
+    <main class="workspace">
+      <section class="viewport" aria-label="Interactive spatial mind map">
+        <div class="workspace-title">
+          <h1>Startup map</h1>
+          <p>Start here. Add notes in any direction.</p>
+          <div class="view-controls" role="group" aria-label="Look around">
+            <button type="button" data-look-direction="0">Front</button>
+            <button type="button" data-look-direction="-45">Left</button>
+            <button type="button" data-look-direction="45">Right</button>
+            <button type="button" data-look-direction="180">Behind</button>
+          </div>
+        </div>
+        <a-scene
+          embedded
+          xr-buttons
+          input-mode
+          background="color: #fbf5f2"
+          loading-screen="backgroundColor: #fbf5f2; dotsColor: #783e65"
         >
-        <a-entity
-          text="value: Press for Tutorial; align: center; color: #000000"
-          position="0 0 0.008"
-        ></a-entity>
-      
-        </a-box>
-        <a-entity
-          id="tutorial-hint"
-          visible="false"
-          face-camera
-          position="0 0.4 0"
-          hint-card="title: Step 1; text: ...; accent: #4da3ff; width: 0.51; height: 0.3"
-        >
-        <a-entity
-            id="tutorial-close"
-            hint-button="label: X; event: hint-close; width: 0.07; height: 0.07"
-            position="0.2 0.08 0.01"
-        ></a-entity>
-        
-          <a-entity
-            id="tutorial-next"
-            hint-button="label: Next; event: tutorial-next; width: 0.22"
-            position="0.1 -0.08 0.01"
-          ></a-entity>
-        </a-entity>
-      </a-entity>
-    </a-scene>
+          <a-entity id="rig" wasd-controls thumbstick-move="hand: #left-hand">
+            <a-entity id="head" camera="fov: 55" position="0 1.6 0" look-controls></a-entity>
+            <a-entity
+              id="left-hand"
+              laser-controls="hand: left"
+              raycaster="objects: .interactive"
+            ></a-entity>
+            <a-entity
+              id="right-hand"
+              laser-controls="hand: right"
+              raycaster="objects: .interactive"
+            ></a-entity>
+          </a-entity>
+          <a-plane
+            hide-on-enter-ar
+            rotation="-90 0 0"
+            width="80"
+            height="80"
+            material="shader: flat; color: #f2e6e5"
+          ></a-plane>
+          <a-ring
+            hide-on-enter-ar
+            position="0 0.006 0"
+            rotation="-90 0 0"
+            radius-inner="0.35"
+            radius-outer="0.36"
+            material="shader: flat; color: #b88fa5; opacity: 0.55"
+          ></a-ring>
+          <a-entity id="mind-map" position="0 1.64 0" spatial-mind-map></a-entity>
+          <a-entity event-log position="-1.1 2.4 -2.5"></a-entity>
+        </a-scene>
+        <p class="controls-hint">
+          <span>
+            <kbd>W</kbd>
+            <kbd>A</kbd>
+            <kbd>S</kbd>
+            <kbd>D</kbd>
+            Move
+          </span>
+          <span>Drag to look</span>
+          <span>Click Menu + to open tools</span>
+        </p>
+      </section>
+
+      <aside id="map-tools" class="inspector" aria-label="Mind map tools" hidden>
+        <div class="section-title inspector-heading">
+          <h2>Map tools</h2>
+          <button type="button" data-map-action="follow" aria-pressed="false">Follow me</button>
+          <button
+            type="button"
+            data-map-action="adjust-map"
+            aria-expanded="false"
+            aria-controls="adjust-map-controls"
+          >
+            Adjust
+          </button>
+        </div>
+        <section id="adjust-map-controls" aria-labelledby="adjust-map-heading" hidden>
+          <h2 id="adjust-map-heading">Adjust map</h2>
+          <div class="actions">
+            <button type="button" data-map-action="map-smaller">Smaller</button>
+            <button type="button" data-map-action="map-larger">Larger</button>
+            <button type="button" data-map-action="map-lower">Lower</button>
+            <button type="button" data-map-action="map-higher">Higher</button>
+            <button type="button" data-map-action="map-turn-left">Turn left</button>
+            <button type="button" data-map-action="map-turn-right">Turn right</button>
+            <button type="button" data-map-action="map-center">Center here</button>
+          </div>
+        </section>
+        <section>
+          <p class="eyebrow">Selected note</p>
+          <h2 id="selected-note">Startup</h2>
+          <p id="map-status" class="map-status" role="status">Select a note to work with it.</p>
+          <div class="actions">
+            <button type="button" class="primary" data-map-action="connect">Connect</button>
+            <button type="button" data-map-action="undo" disabled>Undo</button>
+            <button type="button" data-map-action="redo" disabled>Redo</button>
+          </div>
+          <div class="actions note-style" aria-label="Style the selected note">
+            <button type="button" data-map-action="color">Change color</button>
+            <button type="button" data-map-action="priority" aria-pressed="false">Priority</button>
+          </div>
+        </section>
+
+        <div class="actions">
+          <button type="button" data-map-action="new-note">New note</button>
+        </div>
+
+        <section class="suggestions" aria-labelledby="suggestions-heading">
+          <div class="section-title">
+            <h2 id="suggestions-heading">AI suggestions</h2>
+            <span class="demo-label">Demo</span>
+          </div>
+          <label class="ai-setting">
+            <input id="ai-enabled" type="checkbox" aria-describedby="ai-privacy" />
+            Enable demo suggestions
+          </label>
+          <p id="ai-privacy">Uses prepared ideas on this device. Your notes stay in this tab.</p>
+          <p id="suggestion-intro" hidden>Explore an idea for the selected note.</p>
+          <button type="button" data-map-action="suggest" hidden>Suggest an idea</button>
+          <div id="suggestion-result" hidden>
+            <strong id="suggestion-title"></strong>
+            <p id="suggestion-why" hidden></p>
+            <div class="actions">
+              <button type="button" class="primary" data-map-action="accept">Add</button>
+              <button type="button" data-map-action="skip">Skip</button>
+              <button
+                type="button"
+                data-map-action="why"
+                aria-controls="suggestion-why"
+                aria-expanded="false"
+              >
+                Why?
+              </button>
+            </div>
+          </div>
+        </section>
+        <details>
+          <summary>How to use the map</summary>
+          <p>
+            Add a note. With it selected, choose Connect and select the note it belongs with. Use
+            Undo or Redo to revise.
+          </p>
+          <p>
+            In VR or AR, look slightly down and left for Menu +. Use − to fold the menu back. Hold
+            Grip while pointing at a note to move or rotate it.
+          </p>
+        </details>
+      </aside>
+    </main>
+    <dialog id="note-editor" class="note-editor" aria-labelledby="note-editor-title">
+      <form id="note-form">
+        <label id="note-editor-title" for="note-text">New note</label>
+        <input
+          id="note-text"
+          name="title"
+          maxlength="32"
+          placeholder="Write an idea…"
+          required
+          autofocus
+        />
+        <div class="actions">
+          <button type="button" id="cancel-note">Cancel</button>
+          <button type="submit" class="primary">Add</button>
+        </div>
+      </form>
+    </dialog>
   </body>
 </html>

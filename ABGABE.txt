@@ -1,0 +1,65 @@
+MINDWEB | Group AC
+Clickable prototype evidence
+
+Core flow
+1. Open the Startup map. Hannah starts in the middle of the room with a compact
+   cluster and short connections in front of her. She can turn and add notes
+   around her using the view buttons on desktop or by looking around in XR.
+   Evidence: test-results/01-open-map.png and 06-map-behind.png
+2. Select Menu + near the lower left of the viewer, then New note. Type
+   "Pilot users" and select Add. Choose Connect, then select Product.
+   The status text tells you what to select next. Use Undo and Redo to revise
+   the connection.
+   Evidence: test-results/05-body-menu-open.png and 02-connect-notes.png
+3. Select Marketing, enable demo suggestions and request an idea. Why? explains
+   the suggested branch. Skip leaves the graph as it was. Add creates a note
+   connected to Marketing.
+   Evidence: test-results/03-review-suggestion.png
+4. Change the new note's color or mark it as a priority. The star makes the
+   priority recognizable without relying on color.
+   Evidence: test-results/04-mark-priority.png
+
+Criteria and evidence
+1. Completeness: create and connect notes in space, revise links, review an
+   optional suggestion and style the resulting notes.
+2. Clarity: labeled tools, visible current selection, color and priority
+   markers, and status messages that explain each action.
+3. Flow: the four annotations above follow one complete scenario from capture
+   to refinement.
+4. Tool use: A-Frame and WebXR power the interactive scene. The production
+   build is generated with Vite. See AI.txt for the AI-use declaration.
+   Add and verify a reviewer-accessible deployment URL before submission.
+5. User needs: typing gives Hannah an input option in noisy spaces. She can
+   choose whether to see suggestions and whether to accept them.
+6. Iteration: the refined storyboard introduced privacy controls for Hannah's
+   data concerns and Undo/Redo for incorrect links. The prototype implements
+   these as opt-in demo suggestions and reversible graph edits. The desktop
+   browser check also exposed incorrect click targeting in the embedded scene,
+   which was corrected and is now covered by the workflow test.
+   The first screenshot pass exposed clipped new notes and crossed branches.
+   New notes now use available positions inside the opening view, with
+   suggestions placed near their parent when space is available.
+
+Prototype scope
+Working: desktop text entry, spatial graph, XR controller manipulation,
+connections, undo/redo, colors, priorities, suggestion review and a small
+body-relative shortcut that opens a full menu and folds back with minus.
+New notes can occupy a ring centered on the starting position. Connections
+that would cross the central area are routed around it. Follow me optionally
+moves the map horizontally with Hannah. Turning her head leaves its orientation intact.
+Adjust lets her change the map's size, height and heading, or recenter it.
+Simulated: AI suggestions and explanations use prepared examples.
+Storyboard items for future work: speech transcription, AI summaries and
+saving a map between visits.
+
+Verification
+Run npm test against the production preview to regenerate the screenshots.
+The tests cover the desktop workflow, no external requests during it,
+simulated grip/movement/rotation, body-menu opening and tracking, world-locked
+and viewer-following map modes, and gaze mode. Add the group's headset
+feedback and any additional iterations before submission.
+
+Sources
+Group AC, MINDWEB presentation, refined storyboard (slide 4) and working
+prototype concept (slide 5). Grading Sheet for Improved Prototype Deliverable.
+Prototype screenshots show code and copy developed with Codex. See AI.txt.
