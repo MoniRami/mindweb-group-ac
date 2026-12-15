@@ -22,6 +22,7 @@ export default defineConfig({
       input: {
         main: resolve(import.meta.dirname, 'index.html'),
         mindweb: resolve(import.meta.dirname, 'mindweb/index.html'),
+        firstVersion: resolve(import.meta.dirname, 'first-version/index.html'),
       },
     },
   },

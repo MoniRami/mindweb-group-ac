@@ -2,15 +2,13 @@
 const THREE = AFRAME.THREE;
 
 function traceRoundedRect(s, w, h, r) {
-  s.moveTo(-w / 2 + r, -h / 2);
-  s.lineTo(w / 2 - r, -h / 2);
-  s.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + r);
-  s.lineTo(w / 2, h / 2 - r);
-  s.quadraticCurveTo(w / 2, h / 2, w / 2 - r, h / 2);
-  s.lineTo(-w / 2 + r, h / 2);
-  s.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - r);
-  s.lineTo(-w / 2, -h / 2 + r);
-  s.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + r, -h / 2);
+  const x = w / 2 - r;
+  const y = h / 2 - r;
+  s.moveTo(-x, -h / 2);
+  s.absarc(x, -y, r, -Math.PI / 2, 0);
+  s.absarc(x, y, r, 0, Math.PI / 2);
+  s.absarc(-x, y, r, Math.PI / 2, Math.PI);
+  s.absarc(-x, -y, r, Math.PI, Math.PI * 1.5);
   return s;
 }
 

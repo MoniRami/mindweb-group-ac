@@ -1,3 +1,5 @@
+// From the course example. The parts marked "Group AC" are our own changes, made without AI tools.
+//
 // face-camera — billboard: turns the entity so it always looks at the user's head.
 //
 // Concepts: `tick` (runs every frame), reusing THREE.Vector3 objects (no allocations in tick),
@@ -8,7 +10,7 @@
 const THREE = AFRAME.THREE;
 
 AFRAME.registerComponent('face-camera', {
-  schema: { yOnly: { default: true } },
+  schema: { yOnly: { default: true } }, // Group AC: cards only turn sideways by default
 
   init() {
     this.target = new THREE.Vector3(); // reused every frame

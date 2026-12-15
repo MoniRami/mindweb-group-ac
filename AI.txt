@@ -1,6 +1,22 @@
 MINDWEB — AI use declaration
+
+Overview
+- 2026-12-11: Group AC built the first version without AI tools, based on the
+  3D example from the course. It is kept in first-version/, and our own parts
+  are marked in the code. The slogan and start button of the landing page
+  (index.html) also come from this version.
+- Logo: designed by Group AC itself.
+- 2026-12-13: OpenAI Codex, see part 1.
+- 2026-12-15: Claude Code, see part 2.
+- Own changes and checks by the group: see part 3.
+Most of the current code was written by AI. This file therefore documents our
+approach instead of marking every code block.
+
+
+PART 1: OPENAI CODEX
 Date: 2026-12-13
 Tool: OpenAI Codex (GPT-6.2-sol)
+This part describes the state on that date. Part 2 lists later changes.
 
 Scope of this contribution
 The group supplied the MINDWEB presentation and grading sheet. In this session
@@ -63,3 +79,77 @@ Physical headset testing remains for the group.
 Before submitting, the group should append its own edits, manual checks and
 headset test results, and record any other AI tools used. Keep the prompts from
 this session with the group's submission materials.
+
+
+PART 2: CLAUDE CODE
+Date: 2026-12-15
+Tool: Claude Code (Anthropic), model Claude Opus 5.5
+
+Scope of this contribution
+A group member described problems and wishes in a chat, often with screenshots,
+and decided between options. Claude Code wrote the code, ran the automated
+tests and checked screenshots. The group supplied the visual design of the
+mind map as an image, the logo, the screenshot of the first version and the
+grading sheet.
+
+Code and content generated or substantially modified by Claude Code
+- src/components/spatial-mind-map.js: layout to the left and right, visual
+  design after the group's image, ten colors and the color palette, menu with
+  icons and groups, Follow me, Bring here, matching the viewer's eye level,
+  skipping suggestions, voice and keyboard input.
+- src/intro.js and src/components/guide-panel.js: notice on AI suggestions,
+  microphone and data, and the demo on the page and in a headset.
+- src/components/keyboard-move.js: walking in the viewing direction.
+- src/utils/menu-button.js: menu tiles, including the drawn icons.
+- src/utils/ai-ideas.js: matching by topic and 258 of the 266 suggestions. The
+  other eight are from part 1, some with shortened explanations.
+- src/utils/speech.js, headset.js and settings.js: speech recognition, the
+  headset's keyboard and saved choices.
+- src/utils/rounded-rect.js: round corners.
+- mindweb/index.html, src/mindweb.css, src/mindweb.js: introduction, demo card,
+  voice input, color palette and logo.
+- index.html: colors, logo and links. The slogan and the Start App text are
+  from the group.
+- public/logo.png: the logo is the group's own design. Claude Code only cropped
+  and scaled the file.
+- tests/smoke.spec.js and vite.config.js: new and adapted tests, build entry
+  for the first version.
+- README.md, ABGABE.txt and this file: text based on the project and the chat.
+- first-version/ and src/first-version.js: restored from the group's Git commit
+  659edb0. Claude Code added the comments on authorship, also in hint-card,
+  hint-button, face-camera and tutorial-steps. The scene itself is the group's.
+
+The text in the app, including the privacy notice, was written by Claude Code.
+The suggestions were generated in advance. No model is called at runtime and no
+notes are sent to an AI service.
+
+Process and iteration
+The work proceeded in small steps: request, change, automated check, feedback.
+- The group noticed that branches stacked above each other. Claude Code placed
+  them sideways and then applied the group's design image.
+- The new design first broke clicking on notes. The existing tests failed while
+  the previous version passed them, which led to the cause and the fix.
+- The group pointed out that viewers can turn all the way around. Long branches
+  now keep their direction, and notes can be read from behind.
+- The group reported several times that Follow me did not work. The causes were
+  a map behind the viewer, walking that ignored the viewing direction and keys
+  that were blocked after clicking a button. Turning the map along was tried
+  and dropped. The group decided that it follows walking only.
+- The group asked for a more appealing menu, more colors and more suggestions.
+  Live AI was considered and postponed.
+- The group asked for a demo, a notice and voice input, and later explained
+  that the prototype is used with a headset. Claude Code searched the web for
+  the abilities of the Quest browser, read Meta's guide to the keyboard in
+  WebXR and added versions that work inside the scene.
+
+Verification by Claude Code
+All 18 automated tests passed after the last change to the code. Headset state, keyboard and speech recognition are
+simulated in these tests. Nothing was tested on a physical headset.
+
+
+PART 3: OWN CHANGES AND CHECKS BY THE GROUP
+To be completed by the group before submission.
+What we changed ourselves after the AI contributions:
+What we tested or checked ourselves (who, when, device, result):
+Other AI tools used, for example for the design image or the slides:
+Where our prompts are kept:

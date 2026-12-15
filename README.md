@@ -1,63 +1,105 @@
-# A-Frame Example App for HCI Intro
+# MindWeb
 
-This small A-Frame app has two scenes: one demonstrates the fundamentals of 3D positioning, and the other introduces basic interactions.
-It uses JavaScript, [A-Frame](https://aframe.io) 1.8, and [Vite](https://vite.dev).
+MindWeb is a mind map you can stand in. Notes surround you in a 3D scene, and you look around, walk, and add, connect and move ideas with a mouse or with the controllers of a VR headset.
 
-Vite provides a development server with HTTPS for WebXR.
+It is the prototype of Group AC for an HCI course, built with JavaScript, [A-Frame](https://aframe.io) 1.8 and [Vite](https://vite.dev). It is based on the course example [hci-intro-a-frame](https://github.com/HCI-TUB/hci-intro-a-frame).
 
 ## Run it
 
-Clone the repository:
+You need Node.js 20.19 or newer (22.12 or newer for version 22).
 
 ```bash
-git clone https://github.com/HCI-TUB/hci-intro-a-frame.git
-cd hci-intro-a-frame
-```
-
-Alternatively, clone it with your preferred Git GUI. From a terminal in the repository folder, run:
-
-```bash
+git clone https://github.com/MoniRami/mindweb-group-ac.git
+cd mindweb-group-ac
 npm install
 npm run dev
 ```
 
-Open the printed `https://localhost:5173` URL and accept the certificate warning. The landing page links to both scenes.
+Open the printed `https://localhost:5173` URL and accept the certificate warning. WebXR needs HTTPS, so the development server uses a self-signed certificate.
 
-**Desktop controls:** WASD to walk, drag the mouse to look, click to interact (Stage 2).
+## Use it
 
-## URL parameters
+On the first visit, MindWeb explains AI suggestions, the microphone and your data, and offers a short demo. Open both again with **Demo & privacy**, or with **?** in the menu inside the scene. The demo describes the controls of a headset. On a desktop, use the matching controls below and skip **Move a note** with **Next**.
 
-| Parameter      | Effect                                                                              |
-| -------------- | ----------------------------------------------------------------------------------- |
-| `?debug=1`/`0` | Debug helpers on/off (grid, axes, position labels in Stage 1; event log in Stage 2) |
-| `?input=gaze`  | Stage 2: head-gaze ring with 1.2 s dwell selection instead of mouse / controllers   |
+| Action              | Desktop                         | Headset                                   |
+| ------------------- | ------------------------------- | ----------------------------------------- |
+| Look around         | Drag with the mouse             | Turn your head or body                    |
+| Walk                | WASD or arrow keys              | Left thumbstick, or take a step           |
+| Select and click    | Click                           | Point and pull the trigger                |
+| Move a note         | –                               | Hold grip while pointing at the note      |
+| Open the tools      | **Menu +** or **Desktop tools** | **Menu +**, slightly down and to the left |
+| Write or say a note | **New note** or **Speak**       | **New note** or **Speak**                 |
+
+Other tools in the menu:
+
+- **Connect** links the selected note to the next one you choose.
+- **Color** and **Priority** style the selected note.
+- **AI ideas** turns suggestions on, **Suggest** shows one for the selected note. Add it, or skip to the next.
+- **Follow me** takes the map along while you walk. It does not turn with you.
+- **Bring here** places the map in front of you. **Adjust** changes its size, height and heading.
+
+### Good to know
+
+- Notes stay in the browser tab and are lost when you close or reload it.
+- Suggestions come from a prepared collection in `src/utils/ai-ideas.js` and are matched to a note by topic. The app makes no live request to an AI service.
+- Voice input uses the speech recognition of the browser, which may send the recording to its provider. Where it is missing, **Speak** opens the headset's keyboard, which may offer dictation.
 
 ## Try it on a Meta Quest
 
-1. **Same Wi-Fi:** `npm run dev`, open the printed `https://<laptop-ip>:5173` in Quest Browser, then _Advanced → Proceed_. (University Wi-Fi often blocks this.)
+1. **GitHub Pages:** `.github/workflows/pages.yml` publishes the app. Enable _Settings → Pages → Source: GitHub Actions_, push to `main` and open the URL it prints. The page is public.
 2. **USB:** enable developer mode on the Quest, install `adb`, plug in, run `npm run quest:usb`, then open `https://localhost:5173` on the Quest.
-3. **Static deploy:** `npm run build` creates `dist/`, which works on any static host. `.github/workflows/pages.yml` publishes it to GitHub Pages: enable _Settings → Pages → Source: GitHub Actions_, push to `main`, open the URL it prints. HTTPS comes for free.
+3. **Same Wi-Fi:** `npm run dev`, open the printed `https://<laptop-ip>:5173` in Quest Browser, then _Advanced → Proceed_. University Wi-Fi often blocks this. If the server runs in WSL, the printed address is usually not reachable from other devices. Run it in Windows instead.
 
-In the headset use the **VR** or **AR** (passthrough, Quest 3) button at the bottom right. Controllers: trigger = click, **left thumbstick = walk**. The AR button only appears on devices that support passthrough AR (Quest 3/3S; in the Immersive Web Emulator choose a Quest 3 device profile).
+Choose **Start demo** to begin directly in AR with your real room around the map, or in VR if the headset has no passthrough AR. You can also use the **VR** or **AR** button at the bottom right. The AR button only appears on devices with passthrough AR, such as Quest 3 and 3S.
 
-## A-Frame inspector
+## URL parameters
 
-Press `Ctrl+Alt+I` to open the A-Frame Inspector, drag things around and read off coordinates. **Inspector changes are not saved** — copy the values into your HTML. Vite reloads on save.
+Add these to the address of the map, for example `/mindweb/?demo=1`.
 
-## Working with this
+| Parameter     | Effect                                                                |
+| ------------- | --------------------------------------------------------------------- |
+| `?demo=1`     | Show the introduction even if it has been seen before                 |
+| `?input=gaze` | Select by looking at something for 1.2 s instead of mouse/controllers |
+| `?debug=1`    | Show the event log in the scene                                       |
 
-[The exercise ideas](docs/EXERCISES.md) offer starting points for modifying this sample.
+## Tests
+
+```bash
+npx playwright install chromium   # once
+npm test
+```
+
+The tests build the app, run the main workflows in Chromium and save screenshots to `test-results/`, which Git ignores. The headset is only simulated, so check changes to VR on a real device as well.
+
+## Our own work
+
+The MindWeb logo was designed by Group AC itself.
+
+Group AC designed and wrote the first version without AI tools, based on the 3D example from the course. It had a welcome card, an AI summary, a wrist menu and a tutorial with four steps. It is kept at `/first-version/` and linked from the landing page. Comments in `first-version/index.html` and in the components we changed show which parts are our own.
+
+![First version with welcome card, tutorial, wrist menu and AI summary](docs/first-version.png)
 
 ## Project structure
 
 ```
-index.html            landing page
-stage-1/index.html    positioning scene (all layout is HTML attributes)
-stage-2/index.html    interaction scene
-src/stage-*.js        entry points: import 'aframe', then components
-src/components/       one small, commented component per file
-src/utils/            URL params, helpers
-public/fonts/         local text font (no CDN needed)
-docs/                 EXERCISES.md (students), INSTRUCTOR.md
-tests/                Playwright smoke tests (npm test)
+index.html              landing page
+first-version/          our first version, with its entry point src/first-version.js
+mindweb/index.html      the map: scene, desktop tools, introduction and demo
+src/mindweb.js          entry point: imports A-Frame, then the components
+src/mindweb.css         styles of the page around the scene
+src/intro.js            introduction and demo, on the page and in a headset
+src/components/
+  spatial-mind-map.js   notes, links, layout and the menu in the scene
+  guide-panel.js        text panel for the introduction and demo in a headset
+  keyboard-move.js      walking with WASD, thumbstick-move.js for controllers
+src/utils/
+  ai-ideas.js           the collection of suggestions
+  menu-button.js        tiles and icons of the menu
+  speech.js             voice input, headset.js for the headset's keyboard
+  settings.js           saved choices from the introduction
+public/                 logo and local font
+tests/                  Playwright tests
+ABGABE.txt              core flow, criteria and evidence for the submission
 ```
+
+Some components in `src/components/`, such as `hint-card.js`, come from the course example and are only used by the first version. `docs/EXERCISES.md` belongs to the course example.

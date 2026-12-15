@@ -1,0 +1,156 @@
+<!doctype html>
+<!--
+  MINDWEB, first version (2026-12-11, Git commit 659edb0)
+
+  This is where our prototype started. Group AC designed and wrote this scene without AI tools.
+  We built it on the 3D example from the course (https://github.com/HCI-TUB/hci-intro-a-frame).
+
+  Our own work:         the blocks marked "Group AC" below
+  From the course:      scene setup, lights, camera rig, controllers, floor, wall and event log.
+                        We removed the kitchen objects and changed the color of the wall.
+  Components we changed: hint-card, hint-button, face-camera, tutorial-steps (see src/components/)
+
+  The scene is kept as it was. Only these comments and the path of the script were added later.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:," />
+    <title>MINDWEB</title>
+    <script type="module" src="/src/first-version.js"></script>
+  </head>
+  <!-- data-debug="off": the event log is hidden. Add ?debug=1 to the URL to see it. -->
+  <body data-debug="off">
+    <!-- xr-buttons: shows both the VR and the AR (passthrough) button where supported. -->
+    <a-scene
+      xr-buttons
+      background="color: #cfd8e3"
+      input-mode
+      cursor="rayOrigin: mouse"
+      raycaster="objects: .interactive"
+    >
+      <a-entity light="type: ambient; intensity: 1.0; color: #fff"></a-entity>
+      <a-entity light="type: directional; intensity: 0.7" position="1 3 2"></a-entity>
+
+      <!-- CAMERA RIG (eye height 1.6 m on desktop; in VR the real head pose takes over).
+           The two hands are Quest controllers: trigger = click. input-mode removes them for ?input=gaze. -->
+      <a-entity id="rig" position="0 0 0" wasd-controls thumbstick-move="hand: #left-hand">
+        <a-entity id="head" camera position="0 1.6 0" look-controls></a-entity>
+
+      <!-- Group AC, own work without AI tools: welcome card and AI summary -->
+      <!-- Welcome Card -->
+      <a-entity
+          id="welcome-card"
+          hint-card="title: Welcome to MINDWEB; color: #FFFFFF; width: 0.5; height: 0.1"
+          scale="2 2 2"
+          position="0 2.2 -1"
+      ></a-entity>
+
+      <!-- AI Summary, camera-locked -->
+      <a-entity
+            id="summary-card"
+            position="1.2 2.2 -1"
+            hint-card="title: AI Summary; text: ... ; tag: camera-locked; accent: #FFFFFF; width: 0.4; height: 0.25"
+            position-label="offsetY: -0.12; offsetZ: 0; width: 0.4"
+      ></a-entity>
+      <!-- End of own work -->
+
+        <a-entity
+          id="left-hand"
+          laser-controls="hand: left"
+          raycaster="objects: .interactive"
+        ></a-entity>
+        <a-entity
+          id="right-hand"
+          laser-controls="hand: right"
+          raycaster="objects: .interactive"
+        ></a-entity>
+      </a-entity>
+
+      <!-- Group AC, own work without AI tools: wrist menu -->
+      <!-- Wrist Menu, head-locked for now -->
+      <a-entity
+          id="wrist-menu"
+          hint-card="title: Wrist Menu; text: Select \n \n Connect \n \n Undo \n \n Redo ; tag: head-locked; accent: #FFFFFF; width: 0.3; height: 0.3"
+          lazy-follow="distance: 0.8; height: 0.1; deadZone: 45; speed: 3"
+          position-label="offsetY: -0.12; offsetZ: 0; width: 0.4"
+      ></a-entity>
+      <!-- End of own work -->
+
+      <a-plane
+        id="floor"
+        hide-on-enter-ar
+        rotation="-90 0 0"
+        width="6"
+        height="6"
+        color="#8f9aa8"
+      ></a-plane>
+      <a-plane
+        id="wall"
+        hide-on-enter-ar
+        position="0 1.5 -1.6"
+        width="6"
+        height="3"
+        color="#FFFFFF"
+      ></a-plane>
+
+      <!-- Debug overlay (?debug=1): the last events, so you can see that they fire. -->
+      <a-entity id="event-log" event-log position="-1 2.3 -1.59"></a-entity>
+
+      <!-- Group AC, own work without AI tools: tutorial with four steps -->
+      <!-- Tutorial -->
+      <a-entity
+        id="tutorial"
+        position="-0.45 1.3 -0.8"
+        hover-highlight
+        toggle-hint="target: #tutorial-hint"
+        tutorial-steps="hint: #tutorial-hint; steps: Add notes, Connect the notes, Style the notes, AI can suggest new ideas"
+      >
+        <a-box
+          class="interactive"
+          width="0.26"
+          height="0.22"
+          depth="0.1"
+          position="0 0.1 0"
+          material="opacity: 0; transparent: true; depthWrite: false"
+        ></a-box>
+        <a-box
+          width="0.4"
+          height="0.15"
+          depth="0.01"
+          position="0 0.085 0"
+          rotation="0 0 0"
+          color="#D051DB"
+        >
+        <a-entity
+          text="value: Press for Tutorial; align: center; color: #000000"
+          position="0 0 0.008"
+        ></a-entity>
+      
+        </a-box>
+        <a-entity
+          id="tutorial-hint"
+          visible="false"
+          face-camera
+          position="0 0.4 0"
+          hint-card="title: Step 1; text: ...; accent: #4da3ff; width: 0.51; height: 0.3"
+        >
+        <a-entity
+            id="tutorial-close"
+            hint-button="label: X; event: hint-close; width: 0.07; height: 0.07"
+            position="0.2 0.08 0.01"
+        ></a-entity>
+        
+          <a-entity
+            id="tutorial-next"
+            hint-button="label: Next; event: tutorial-next; width: 0.22"
+            position="0.1 -0.08 0.01"
+          ></a-entity>
+        </a-entity>
+      </a-entity>
+      <!-- End of own work -->
+
+    </a-scene>
+  </body>
+</html>

@@ -1,65 +1,133 @@
 MINDWEB | Group AC
 Clickable prototype evidence
 
+Open before submission
+[ ] Add and verify a reviewer-accessible link: ______________________
+[ ] Test on the headset and fill in "Headset feedback" below.
+[ ] Copy the screenshots from test-results/ into the submission. Git ignores
+    that folder, so they are not in the repository.
+[ ] Complete part 3 of AI.txt: own changes, own checks, other AI tools.
+
 Core flow
-1. Open the Startup map. Hannah starts in the middle of the room with a compact
-   cluster and short connections in front of her. She can turn and add notes
-   around her using the view buttons on desktop or by looking around in XR.
-   Evidence: test-results/01-open-map.png and 06-map-behind.png
-2. Select Menu + near the lower left of the viewer, then New note. Type
-   "Pilot users" and select Add. Choose Connect, then select Product.
-   The status text tells you what to select next. Use Undo and Redo to revise
-   the connection.
-   Evidence: test-results/05-body-menu-open.png and 02-connect-notes.png
-3. Select Marketing, enable demo suggestions and request an idea. Why? explains
-   the suggested branch. Skip leaves the graph as it was. Add creates a note
-   connected to Marketing.
-   Evidence: test-results/03-review-suggestion.png
-4. Change the new note's color or mark it as a priority. The star makes the
-   priority recognizable without relying on color.
-   Evidence: test-results/04-mark-priority.png
+1. Open the app and choose Start App. Before the first use, MindWeb explains AI
+   suggestions, the microphone and what happens to the data. AI suggestions
+   and voice input are off until Hannah turns them on.
+   Evidence: 13-intro.png, in a headset 16-headset-intro.png
+2. Start the demo. It introduces one action at a time and continues as soon as
+   Hannah has done it: look around, walk, select a note, move it, open the
+   menu, add a note and connect it. The instructions describe the controls of
+   a headset. On a screen, the same steps can be followed with mouse and
+   keyboard, except for moving a note, which is skipped with Next. The demo
+   can be ended at any time and opened again later. On a headset with
+   passthrough, such as Quest 3, the demo starts in AR: the map appears in
+   Hannah's real room. Other headsets start in VR.
+   Evidence: 14-demo.png, in a headset 17-headset-demo.png
+3. See the Startup map. Hannah stands in the middle of the room. The root note
+   is in front of her and the main branches extend to the left and right. She
+   can turn all the way around and walk.
+   Evidence: 01-open-map.png and 06-map-behind.png
+4. Select Menu + near the lower left, then New note. Type "Pilot users" and
+   select Add, or choose Speak and say the idea. In a headset, New note opens
+   the headset's keyboard. Then choose Connect and select Product. The status
+   text tells Hannah what to do next. Undo and Redo revise the connection.
+   Evidence: 05-body-menu-open.png, 08-new-note.png, 15-voice-input.png and
+   02-connect-notes.png
+5. Select Marketing, turn on AI suggestions and request an idea. Why? explains
+   it. Add creates a note connected to Marketing. Skip shows the next idea and
+   leaves the map as it was.
+   Evidence: 03-review-suggestion.png
+6. Choose one of ten named colors for the note or mark it as a priority. The
+   star makes the priority recognizable without relying on color.
+   Evidence: 11-color-palette.png, 12-color-menu.png and 04-mark-priority.png
+7. Continue the map. New branches grow sideways, away from the root, and can
+   continue around Hannah. Follow me takes the map along while she walks, Bring
+   here places it in front of her, and Adjust changes size, height and heading.
+   Evidence: 09-branches.png, 10-long-branch-behind.png and 07-adjust-map.png
 
 Criteria and evidence
-1. Completeness: create and connect notes in space, revise links, review an
-   optional suggestion and style the resulting notes.
-2. Clarity: labeled tools, visible current selection, color and priority
-   markers, and status messages that explain each action.
-3. Flow: the four annotations above follow one complete scenario from capture
-   to refinement.
+1. Completeness: introduction, demo, creating and connecting notes by keyboard
+   or voice, revising links, reviewing optional suggestions, styling notes and
+   arranging the map in space.
+2. Clarity: every menu tile has an icon and a label. The menu separates tools
+   for the selected note from tools for the map and names the selected note.
+   Active and unavailable tools look different. Branches have their own color,
+   and the size of a note shows its level.
+3. Flow: the seven steps above follow one scenario from the first visit to
+   refinement. The demo leads through the same steps inside the app.
 4. Tool use: A-Frame and WebXR power the interactive scene. The production
    build is generated with Vite. See AI.txt for the AI-use declaration.
-   Add and verify a reviewer-accessible deployment URL before submission.
-5. User needs: typing gives Hannah an input option in noisy spaces. She can
-   choose whether to see suggestions and whether to accept them.
-6. Iteration: the refined storyboard introduced privacy controls for Hannah's
-   data concerns and Undo/Redo for incorrect links. The prototype implements
-   these as opt-in demo suggestions and reversible graph edits. The desktop
-   browser check also exposed incorrect click targeting in the embedded scene,
-   which was corrected and is now covered by the workflow test.
-   The first screenshot pass exposed clipped new notes and crossed branches.
-   New notes now use available positions inside the opening view, with
-   suggestions placed near their parent when space is available.
+5. User needs: Hannah can type in noisy places and speak when typing is
+   inconvenient, for example in a headset. She decides whether to use AI
+   suggestions and voice input, after reading what happens to her data, and
+   can change her choice later. She accepts or skips each suggestion.
+6. Iteration: see the next section.
+
+Iterations
+- Starting point: Group AC designed and wrote a first scene without AI tools,
+  based on the 3D example from the course. It had a welcome card, an AI
+  summary, a wrist menu and a tutorial with four steps. It is kept at
+  first-version/ and our own parts are marked in the code.
+  Evidence: docs/first-version.png
+- The wrist menu became Menu +, and the tutorial with a Next button became a
+  demo in which Hannah tries each action herself.
+- The refined storyboard introduced privacy controls for Hannah's data
+  concerns and Undo/Redo for incorrect links. The prototype implements these
+  as opt-in features with an explanation and as reversible graph edits.
+- The desktop browser check exposed incorrect click targeting in the embedded
+  scene. It was corrected and is covered by the workflow test.
+- The first screenshot pass exposed clipped new notes and crossed branches.
+  New notes then used free positions near their parent.
+- Reviewing the map in the group showed that branches still stacked above each
+  other and lines crossed the root. Branches now grow to the left and right.
+  The notes also received a new visual design with one color per branch.
+- While trying Follow me, the map could stay out of sight behind the viewer,
+  and W did not walk in the viewing direction after turning. Both were fixed.
+  The group decided that the map follows walking but not turning, so that it
+  keeps its place in the room. The walking speed was reduced from about 13 to
+  2 metres per second.
+- The first menu was a set of similar text buttons with unused space. It was
+  redesigned with icons, groups and visible states.
+- Changing a color meant stepping through all colors. A palette now offers
+  each color directly.
+- Skipping a suggestion used to bring back the same idea. It now moves on to
+  the next one, and each main topic has 50 ideas.
+- Because the prototype will be used with a headset, the introduction, demo
+  and text entry were also made available inside the scene.
+
+Headset feedback
+To be filled in by the group after testing.
+Date, device and number of participants:
+What worked:
+What caused problems:
+What we changed as a result:
 
 Prototype scope
-Working: desktop text entry, spatial graph, XR controller manipulation,
-connections, undo/redo, colors, priorities, suggestion review and a small
-body-relative shortcut that opens a full menu and folds back with minus.
-New notes can occupy a ring centered on the starting position. Connections
-that would cross the central area are routed around it. Follow me optionally
-moves the map horizontally with Hannah. Turning her head leaves its orientation intact.
-Adjust lets her change the map's size, height and heading, or recenter it.
-Simulated: AI suggestions and explanations use prepared examples.
-Storyboard items for future work: speech transcription, AI summaries and
-saving a map between visits.
+Working: introduction with choices, guided demo, text entry, spatial graph, XR
+controller manipulation, connections, undo/redo, colors, priorities,
+suggestion review, following and adjusting the map, and a small body-relative
+shortcut that opens the full menu. Connections that would cross the viewer's
+place are routed around it.
+Depends on the device: voice input uses the speech recognition of the browser.
+Where it is missing, Speak opens the headset's keyboard, which may offer
+dictation. This has not yet been confirmed on a physical headset.
+Simulated: AI suggestions and explanations use prepared examples that are
+matched to a note by topic. The app makes no live request to an AI service.
+Limits: notes are lost when the page is closed or reloaded. Titles have at
+most 32 characters.
+Storyboard items for future work: AI summaries and saving a map between visits.
 
 Verification
-Run npm test against the production preview to regenerate the screenshots.
-The tests cover the desktop workflow, no external requests during it,
-simulated grip/movement/rotation, body-menu opening and tracking, world-locked
-and viewer-following map modes, and gaze mode. Add the group's headset
-feedback and any additional iterations before submission.
+Run npm test against the production build to regenerate the screenshots in
+test-results/. The tests cover the desktop workflow without external requests,
+the introduction and demo, voice input with a simulated speech recognition,
+branch layout, colors, skipping suggestions, simulated grip, movement and
+rotation, the menu, map modes, gaze mode, and the introduction, demo and
+keyboard in a simulated headset state, in VR and partly in AR. They do not
+replace a test on a physical headset.
 
 Sources
+The MindWeb logo was designed by Group AC itself.
 Group AC, MINDWEB presentation, refined storyboard (slide 4) and working
 prototype concept (slide 5). Grading Sheet for Improved Prototype Deliverable.
-Prototype screenshots show code and copy developed with Codex. See AI.txt.
+Prototype screenshots show code and copy developed with Codex and Claude Code.
+See AI.txt.

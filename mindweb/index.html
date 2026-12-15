@@ -3,21 +3,24 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" href="data:," />
-    <title>MINDWEB · Startup map</title>
+    <link rel="icon" type="image/png" href="/logo.png" />
+    <title>MindWeb · Startup map</title>
     <script type="module" src="/src/mindweb.js"></script>
   </head>
   <body data-debug="off">
     <header class="site-header">
       <a class="wordmark" href="../">
-        Mind
-        <span>web</span>
+        <!-- Logo: designed by Group AC -->
+        <img src="/logo.png" alt="" width="40" height="40" />
+        <!-- prettier-ignore -->
+        <span class="wordmark-text">Mind<span>Web</span></span>
       </a>
       <p>
         Workspace
         <span aria-hidden="true">/</span>
         Startup map
       </p>
+      <button id="open-intro" type="button">Demo &amp; privacy</button>
       <button
         id="desktop-tools-toggle"
         type="button"
@@ -46,7 +49,7 @@
           background="color: #fbf5f2"
           loading-screen="backgroundColor: #fbf5f2; dotsColor: #783e65"
         >
-          <a-entity id="rig" wasd-controls thumbstick-move="hand: #left-hand">
+          <a-entity id="rig" keyboard-move="speed: 2" thumbstick-move="hand: #left-hand">
             <a-entity id="head" camera="fov: 55" position="0 1.6 0" look-controls></a-entity>
             <a-entity
               id="left-hand"
@@ -75,8 +78,18 @@
             material="shader: flat; color: #b88fa5; opacity: 0.55"
           ></a-ring>
           <a-entity id="mind-map" position="0 1.64 0" spatial-mind-map></a-entity>
+          <a-entity id="guide" guide-panel></a-entity>
           <a-entity event-log position="-1.1 2.4 -2.5"></a-entity>
         </a-scene>
+        <section id="demo" aria-live="polite" aria-label="Demo" hidden>
+          <p class="eyebrow" data-demo="progress"></p>
+          <h2 data-demo="title"></h2>
+          <p data-demo="text"></p>
+          <div class="actions">
+            <button type="button" class="primary" data-demo="next">Next</button>
+            <button type="button" data-demo="end">End demo</button>
+          </div>
+        </section>
         <p class="controls-hint">
           <span>
             <kbd>W</kbd>
@@ -125,9 +138,17 @@
             <button type="button" data-map-action="redo" disabled>Redo</button>
           </div>
           <div class="actions note-style" aria-label="Style the selected note">
-            <button type="button" data-map-action="color">Change color</button>
+            <button
+              type="button"
+              data-map-action="color"
+              aria-expanded="false"
+              aria-controls="color-palette"
+            >
+              Change color
+            </button>
             <button type="button" data-map-action="priority" aria-pressed="false">Priority</button>
           </div>
+          <div id="color-palette" role="group" aria-label="Note color" hidden></div>
         </section>
 
         <div class="actions">
@@ -137,13 +158,14 @@
         <section class="suggestions" aria-labelledby="suggestions-heading">
           <div class="section-title">
             <h2 id="suggestions-heading">AI suggestions</h2>
-            <span class="demo-label">Demo</span>
           </div>
           <label class="ai-setting">
             <input id="ai-enabled" type="checkbox" aria-describedby="ai-privacy" />
-            Enable demo suggestions
+            Enable AI suggestions
           </label>
-          <p id="ai-privacy">Uses prepared ideas on this device. Your notes stay in this tab.</p>
+          <p id="ai-privacy">
+            Ideas generated with AI, matched to your note. Your notes stay in this tab.
+          </p>
           <p id="suggestion-intro" hidden>Explore an idea for the selected note.</p>
           <button type="button" data-map-action="suggest" hidden>Suggest an idea</button>
           <div id="suggestion-result" hidden>
@@ -170,8 +192,9 @@
             Undo or Redo to revise.
           </p>
           <p>
-            In VR or AR, look slightly down and left for Menu +. Use − to fold the menu back. Hold
-            Grip while pointing at a note to move or rotate it.
+            In VR or AR, look slightly down and left for Menu +. Use − to fold the menu back and ?
+            for the demo and privacy choices. Hold Grip while pointing at a note to move or rotate
+            it. New note opens the keyboard of your headset, close it to add the note.
           </p>
         </details>
       </aside>
@@ -187,9 +210,68 @@
           required
           autofocus
         />
+        <div class="voice-input">
+          <button type="button" id="speak-note" aria-pressed="false">Speak</button>
+          <select id="speech-language" aria-label="Language for voice input">
+            <option value="de-DE">Deutsch</option>
+            <option value="en-US">English</option>
+          </select>
+        </div>
+        <p id="speech-status" aria-live="polite"></p>
         <div class="actions">
           <button type="button" id="cancel-note">Cancel</button>
           <button type="submit" class="primary">Add</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="intro" class="note-editor" aria-labelledby="intro-title">
+      <form id="intro-form">
+        <!-- Logo: designed by Group AC -->
+        <img src="/logo.png" alt="" width="64" height="64" />
+        <h1 id="intro-title">Before you start</h1>
+        <p>Two features are optional. You can change your choice at any time.</p>
+
+        <section>
+          <h2>AI suggestions</h2>
+          <p>
+            MindWeb can suggest ideas that were generated with AI and match the topic of your note.
+            They can be wrong or not fit your situation, so check them before you rely on them,
+            above all on legal or financial questions. You decide what is added to your map. Your
+            notes are not sent to an AI service.
+          </p>
+          <label>
+            <input type="checkbox" name="ai" />
+            Show AI suggestions
+          </label>
+        </section>
+
+        <section>
+          <h2>Microphone</h2>
+          <p>
+            MindWeb uses voice input only after you choose Speak. Your headset turns speech into
+            text and may send the recording to its provider, such as Google or Meta. MindWeb
+            receives only the text and stores no audio. Please do not dictate personal or
+            confidential information.
+          </p>
+          <label>
+            <input type="checkbox" name="microphone" />
+            Allow voice input
+          </label>
+          <p id="speech-unsupported" hidden>This browser does not support voice input.</p>
+        </section>
+
+        <section>
+          <h2>Your data</h2>
+          <p>
+            Your notes stay in this tab and are gone when you close or reload it. MindWeb has no
+            account and no tracking. Only your choices here and the language for voice input are
+            saved in this browser.
+          </p>
+        </section>
+
+        <div class="actions">
+          <button type="submit" class="primary" value="demo">Start demo</button>
+          <button type="submit" value="continue">Continue without demo</button>
         </div>
       </form>
     </dialog>

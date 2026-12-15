@@ -1,3 +1,5 @@
+// From the course example. The parts marked "Group AC" are our own changes, made without AI tools.
+//
 // hint-button — a big, clickable button that lives inside a hint-card.
 //
 // Concepts: events (mouseenter / mouseleave / click), emitting your own named event,
@@ -17,8 +19,10 @@ AFRAME.registerComponent('hint-button', {
     event: { default: 'hint-close' },
     width: { default: 0.2 },
     height: { default: 0.07 },
+    // Group AC: our colors
     color: { type: 'color', default: '#9f35ad' },
     hoverColor: { type: 'color', default: '#d06fdd' },
+    // End of Group AC
   },
 
   init() {
@@ -54,7 +58,7 @@ AFRAME.registerComponent('hint-button', {
       anchor: 'center',
       width: this.data.height * 5,
       wrapCount: 14,
-      color: '#000000',
+      color: '#000000', // Group AC
     });
   },
 

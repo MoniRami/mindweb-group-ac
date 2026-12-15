@@ -1,3 +1,5 @@
+// From the course example. The parts marked "Group AC" are our own changes, made without AI tools.
+//
 // hint-card — the assistant's only "face": a small floating panel.
 //
 // Concepts: component schema, init/update, building child entities from code,
@@ -35,10 +37,12 @@ AFRAME.registerComponent('hint-card', {
     // Dark translucent rounded panel (a plain three.js mesh attached to this entity).
     const panel = new THREE.Mesh(
       roundedRect(w, h, 0.02),
+      // Group AC: gray panel, and no colored stripe at the side
       new THREE.MeshBasicMaterial({ color: '#808080', transparent: true, opacity: 0.85 }),
     );
     this.el.setObject3D('panel', panel);
 
+    // Group AC: text colors, sizes and centered body text
     this.title = this.addText(
       { color: '#000000', width: w * 1.0, wrapCount: 22 },
       -w / 2 + 0.04,
@@ -49,6 +53,7 @@ AFRAME.registerComponent('hint-card', {
       -w / 2 - 0.15,
       h / 2 - 0.12,
     );
+    // End of Group AC
     this.tagEl = this.addText(
       { color: '#fff', width: w * 0.6, wrapCount: 24, align: 'right' },
       w / 2 - 0.03,

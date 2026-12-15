@@ -1,3 +1,5 @@
+// Based on recipe-steps from the course example. Group AC turned it into the steps of our tutorial,
+// without AI tools: new name, new event and new button. The four steps are in first-version/index.html.
 AFRAME.registerComponent('tutorial-steps', {
   schema: {
     hint: { type: 'selector' },

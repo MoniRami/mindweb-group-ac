@@ -1,16 +1,42 @@
+import { askForText, hasKeyboard, inHeadset } from '../utils/headset.js';
+import { ideasFor } from '../utils/ai-ideas.js';
+import { menuButton } from '../utils/menu-button.js';
 import { roundedRect } from '../utils/rounded-rect.js';
+import { settings, saveSettings } from '../utils/settings.js';
+import { listen, speechSupported, toTitle } from '../utils/speech.js';
 import { param } from '../utils/url-params.js';
 
 const THREE = AFRAME.THREE;
 const ink = '#382436';
 const accent = '#783e65';
-const outlinePadding = 0.0065;
-const linkRadius = 0.0035;
-const noteOpacity = 0.86;
-const mapRadius = 2.1;
+const outlinePadding = 0.005;
+const mapRadius = 2.35;
 const centerClearance = 1.2;
-const arcSegments = 16;
-const colors = ['#e7d6f7', '#d2efdc', '#fceab9', '#d7e8fc', '#f8ccdd'];
+const linkSegments = 32;
+const branchAngle = 15; // degrees between the root and its main branches
+const branchStep = 13; // degrees between a note and the column of its children
+const siblingGap = 0.26;
+// `line` is the stronger shade for a note's outline, dot and links.
+const palette = [
+  { name: 'Lavender', fill: '#e8dbf4', line: '#9a7fc0' },
+  { name: 'Mint', fill: '#d5efe0', line: '#5aa882' },
+  { name: 'Yellow', fill: '#fbecc0', line: '#d0a437' },
+  { name: 'Blue', fill: '#d9e6f7', line: '#5b8cc5' },
+  { name: 'Pink', fill: '#f4c6d9', line: '#a0587e' },
+  { name: 'Peach', fill: '#fbdabf', line: '#d88a4e' },
+  { name: 'Turquoise', fill: '#c9eeee', line: '#3d9ea2' },
+  { name: 'Coral', fill: '#f9cbc5', line: '#cc665d' },
+  { name: 'Lime', fill: '#e4efb9', line: '#8ea338' },
+  { name: 'Sand', fill: '#e9ddce', line: '#9c8060' },
+];
+const colors = palette.map(({ fill }) => fill);
+const lineColors = Object.fromEntries(palette.map(({ fill, line }) => [fill, line]));
+// Look of a note by its distance from the root: root, main branch, detail.
+const noteStyles = [
+  { width: 0.56, height: 0.21, weight: 800 },
+  { width: 0.44, height: 0.14, weight: 700, linkRadius: 0.006 },
+  { width: 0.42, height: 0.11, weight: 600, linkRadius: 0.0035 },
+];
 
 function ringPosition(angle, height, radius = mapRadius) {
   return [Math.sin(angle) * radius, height, -Math.cos(angle) * radius];
@@ -18,16 +44,16 @@ function ringPosition(angle, height, radius = mapRadius) {
 
 const bearing = ([x, , z]) => Math.atan2(x, -z);
 const degrees = THREE.MathUtils.degToRad;
-const frontFacing = [0, 0, 0, 1];
+const branchPosition = (side, height) => ringPosition(side * degrees(branchAngle), height);
 
 const initialMap = {
   notes: [
-    { id: 1, title: 'Startup', position: [0, 0, -2.35], color: colors[4] },
-    { id: 2, title: 'Management', position: [-0.49, 0.245, -2.47], color: colors[0] },
-    { id: 3, title: 'Marketing', position: [0.49, 0.24, -2.265], color: colors[1] },
-    { id: 4, title: 'Product', position: [-0.5, -0.23, -2.23], color: colors[2] },
-    { id: 5, title: 'Finances', position: [0.49, -0.235, -2.445], color: colors[3] },
-  ].map((note) => ({ ...note, rotation: frontFacing })),
+    { id: 1, title: 'Startup', position: ringPosition(0, 0), color: colors[4] },
+    { id: 2, title: 'Management', position: branchPosition(-1, 0.3), color: colors[0] },
+    { id: 3, title: 'Marketing', position: branchPosition(1, 0.3), color: colors[1] },
+    { id: 4, title: 'Product', position: branchPosition(-1, -0.3), color: colors[2] },
+    { id: 5, title: 'Finances', position: branchPosition(1, -0.3), color: colors[3] },
+  ],
   links: [
     [1, 2],
     [1, 3],
@@ -36,15 +62,53 @@ const initialMap = {
   ],
 };
 
+function isFree(notes, position) {
+  return notes.every(
+    ({ position: [x, y, z] }) =>
+      Math.abs(y - position[1]) >= 0.24 || Math.hypot(x - position[0], z - position[2]) >= 0.52,
+  );
+}
+
+// -1 = left of the root note, 1 = right of it.
+function sideOfRoot(note, root) {
+  const turn = bearing(note.position) - bearing(root.position);
+  return Math.sin(turn) < 0 ? -1 : 1;
+}
+
+// Branches grow sideways, away from the root. Siblings stack in a column next to their parent.
+function findBranchPosition({ notes, links }, parent) {
+  const root = notes.find(({ id }) => id === 1);
+  let side;
+  if (parent === root) {
+    // Keep both halves of the map balanced.
+    const balance = notes
+      .filter(({ id }) => links.some(([a, b]) => (a === 1 && b === id) || (b === 1 && a === id)))
+      .reduce((sum, note) => sum + sideOfRoot(note, root), 0);
+    side = balance > 0 ? -1 : 1;
+  } else {
+    // The main branch decides, so a long branch keeps its direction even behind the viewer.
+    side = sideOfRoot(pathToRoot({ notes, links }, parent).at(-2) ?? parent, root);
+  }
+  const angle = bearing(parent.position);
+  const step = parent === root ? branchAngle : branchStep;
+  const parentHeight = THREE.MathUtils.clamp(parent.position[1], -0.65, 0.65);
+  const outward = parentHeight < 0 ? -1 : 1;
+  for (const column of [1, 2, 3, 4]) {
+    for (const row of parent === root ? [0, 2, -2, 3, -3] : [1, 0, 2, -1, -2, 3, -3]) {
+      const height = parentHeight + row * outward * siblingGap;
+      if (Math.abs(height) > 0.85) continue;
+      const position = ringPosition(angle + side * degrees(column * step), height);
+      if (isFree(notes, position)) return position;
+    }
+  }
+  return findOpenPosition(notes, angle + side * degrees(step), parentHeight);
+}
+
 function findOpenPosition(notes, angle, preferredHeight) {
   for (const offset of [0, -14, 14, -28, 28, -42, 42]) {
     for (const height of [preferredHeight, 0.42, -0.42, 0.7, -0.7]) {
       const position = ringPosition(angle + degrees(offset), height);
-      const free = notes.every(
-        ({ position: [x, y, z] }) =>
-          Math.abs(y - position[1]) >= 0.24 || Math.hypot(x - position[0], z - position[2]) >= 0.52,
-      );
-      if (free) return position;
+      if (isFree(notes, position)) return position;
     }
   }
   const outerRadius = Math.max(
@@ -54,36 +118,53 @@ function findOpenPosition(notes, angle, preferredHeight) {
   return ringPosition(angle, preferredHeight, outerRadius + 0.54);
 }
 
-function crossesCenter(start, end) {
-  const dx = end.x - start.x;
-  const dz = end.z - start.z;
-  const lengthSquared = dx * dx + dz * dz;
-  if (
-    !lengthSquared ||
-    Math.min(Math.hypot(start.x, start.z), Math.hypot(end.x, end.z)) <= centerClearance
-  ) {
-    return false;
+// Number of links between each note and the root. Notes without a path to it are missing.
+function noteLevels(links) {
+  const levels = new Map([[1, 0]]);
+  for (const [id, level] of levels) {
+    for (const [a, b] of links) {
+      const next = a === id ? b : b === id ? a : undefined;
+      if (next !== undefined && !levels.has(next)) levels.set(next, level + 1);
+    }
   }
-  const t = THREE.MathUtils.clamp(-(start.x * dx + start.z * dz) / lengthSquared, 0, 1);
-  return Math.hypot(start.x + dx * t, start.z + dz * t) < centerClearance;
+  return levels;
 }
 
-const demoIdeas = {
-  startup: ['Customer interviews', 'Talk to potential users before committing to a direction.'],
-  management: [
-    'Team responsibilities',
-    'Name an owner for each task so the team knows who can help.',
-  ],
-  marketing: [
-    'Target audience',
-    'Choose who you want to reach before you decide where to promote the startup.',
-  ],
-  product: [
-    'Clickable prototype',
-    'Test one key interaction with users before building the full product.',
-  ],
-  finances: ['Monthly costs', 'List recurring expenses to estimate how much runway you have.'],
-};
+// The note itself, then each note on the way to the root. Loose notes have no way there.
+function pathToRoot({ notes, links }, note) {
+  const levels = noteLevels(links);
+  const path = [note];
+  while (levels.get(path.at(-1).id) > 0) {
+    const { id: current } = path.at(-1);
+    path.push(
+      notes.find(
+        ({ id }) =>
+          levels.get(id) === levels.get(current) - 1 &&
+          links.some(([a, b]) => (a === id && b === current) || (b === id && a === current)),
+      ),
+    );
+  }
+  return path;
+}
+
+// S-shaped path between two notes: it leaves and arrives sideways. Links follow the circle
+// around the viewer, so even long ones never cut through the place where the viewer stands.
+function linkPoint(start, end, t, target) {
+  const across = 1.5 * t * (1 - t) + t ** 3;
+  const y = THREE.MathUtils.lerp(start.y, end.y, t * t * (3 - 2 * t));
+  const startRadius = Math.hypot(start.x, start.z);
+  const endRadius = Math.hypot(end.x, end.z);
+  if (Math.min(startRadius, endRadius) <= centerClearance) {
+    return target.lerpVectors(start, end, across).setY(y);
+  }
+  const startAngle = Math.atan2(start.x, -start.z);
+  const endAngle = Math.atan2(end.x, -end.z);
+  const turn =
+    THREE.MathUtils.euclideanModulo(endAngle - startAngle + Math.PI, 2 * Math.PI) - Math.PI;
+  const angle = startAngle + across * turn;
+  const radius = THREE.MathUtils.lerp(startRadius, endRadius, across);
+  return target.set(Math.sin(angle) * radius, y, -Math.cos(angle) * radius);
+}
 
 function entity(parent, position = [0, 0, 0]) {
   const el = document.createElement('a-entity');
@@ -93,15 +174,20 @@ function entity(parent, position = [0, 0, 0]) {
   return el;
 }
 
-function canvasLabel(el, width, height, maxLines = 1) {
+function canvasLabel(
+  el,
+  width,
+  height,
+  { maxLines = 1, weight = 600, align = 'center', color = ink, resolution = 512 } = {},
+) {
   const canvas = document.createElement('canvas');
-  canvas.width = 512;
+  canvas.width = resolution;
   canvas.height = Math.round((canvas.width * height) / width);
   const context = canvas.getContext('2d');
   const fontSize = Math.round((canvas.height * 0.38) / maxLines);
-  context.fillStyle = ink;
-  context.font = `600 ${fontSize}px system-ui, sans-serif`;
-  context.textAlign = 'center';
+  context.fillStyle = color;
+  context.font = `${weight} ${fontSize}px system-ui, sans-serif`;
+  context.textAlign = align;
   context.textBaseline = 'middle';
 
   const texture = new THREE.CanvasTexture(canvas);
@@ -130,67 +216,195 @@ function canvasLabel(el, width, height, maxLines = 1) {
     }
     lines.forEach((line, index) => {
       const y = canvas.height / 2 + (index - (lines.length - 1) / 2) * fontSize * 1.24;
-      context.fillText(line, canvas.width / 2, y, maxWidth);
+      context.fillText(line, align === 'left' ? 4 : canvas.width / 2, y, maxWidth);
     });
     texture.needsUpdate = true;
   };
   return { lettering, setText };
 }
 
-function panel(parent, position, width, height, color, label) {
-  const el = entity(parent, position);
-  const surface = new THREE.Mesh(
-    roundedRect(width, height, height * 0.3),
+function flatMesh(geometry, color, z = 0) {
+  const mesh = new THREE.Mesh(
+    geometry,
     new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide }),
   );
+  mesh.position.z = z;
+  return mesh;
+}
+
+// A pill-shaped ring that starts `gap` outside (or, if negative, inside) the note's edge.
+function pillRing(width, height, gap, thickness, color, z) {
+  const outer = 2 * (gap + thickness);
+  return flatMesh(
+    roundedRect(width + outer, height + outer, (height + outer) / 2, thickness),
+    color,
+    z,
+  );
+}
+
+function glowMesh(color) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 256;
+  const context = canvas.getContext('2d');
+  const gradient = context.createRadialGradient(128, 128, 0, 128, 128, 128);
+  const { r, g, b } = new THREE.Color(color).getRGB({}, THREE.SRGBColorSpace);
+  const rgb = [r, g, b].map((value) => Math.round(value * 255)).join(', ');
+  gradient.addColorStop(0, `rgba(${rgb}, 0.8)`);
+  gradient.addColorStop(0.5, `rgba(${rgb}, 0.35)`);
+  gradient.addColorStop(1, `rgba(${rgb}, 0)`);
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, 256, 256);
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const glow = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.16, 0.8),
+    new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }),
+  );
+  glow.position.z = -0.05;
+  glow.raycast = () => {}; // only the note itself is clickable
+  return glow;
+}
+
+function noteCard(parent, note, level) {
+  const { width, height, weight } = noteStyles[Math.min(level, 2)];
+  const isRoot = level === 0;
+  const isDetail = level >= 2;
+  const line = lineColors[note.color];
+  const el = entity(parent, note.position);
+  const surface = flatMesh(
+    roundedRect(width, height, height / 2),
+    isDetail ? '#ffffff' : note.color,
+  );
   el.setObject3D('mesh', surface);
-  const { lettering, setText } = canvasLabel(el, width * 0.91, height);
-  setText(label);
-  return { el, surface, lettering, setText };
+  el.setObject3D('outline', pillRing(width, height, 0, outlinePadding, line));
+  const focus = pillRing(width, height, outlinePadding + 0.007, 0.006, accent);
+  el.setObject3D('focus', focus);
+
+  if (isRoot) {
+    const light = new THREE.Color(note.color).lerp(new THREE.Color('#ffffff'), 0.2);
+    const dark = new THREE.Color(note.color).lerp(new THREE.Color(line), 0.2);
+    const { position } = surface.geometry.attributes;
+    const shade = new THREE.Color();
+    const shades = new Float32Array(position.count * 3);
+    for (let index = 0; index < position.count; index++) {
+      const t = 0.5 + (position.getX(index) / width - position.getY(index) / height) / 2;
+      shade.lerpColors(light, dark, t).toArray(shades, index * 3);
+    }
+    surface.geometry.setAttribute('color', new THREE.BufferAttribute(shades, 3));
+    surface.material.setValues({ color: '#ffffff', vertexColors: true });
+    const highlight = pillRing(width, height, -0.021, 0.003, '#ffffff', 0.003);
+    highlight.material.setValues({ transparent: true, opacity: 0.6 });
+    el.setObject3D('highlight', highlight);
+    el.setObject3D('glow', glowMesh(note.color));
+  }
+  if (isDetail) {
+    const dot = flatMesh(new THREE.CircleGeometry(0.0125, 24), line, 0.003);
+    dot.position.x = -width / 2 + 0.043;
+    el.setObject3D('dot', dot);
+    const backDot = new THREE.Mesh(dot.geometry, dot.material);
+    backDot.position.set(dot.position.x, 0, -dot.position.z);
+    el.setObject3D('back-dot', backDot);
+  }
+
+  const { lettering, setText } = canvasLabel(el, isDetail ? width - 0.09 : width * 0.88, height, {
+    weight,
+  });
+  if (isDetail) lettering.position.x = 0.022;
+  // The viewer can walk around the map, so the text is readable from behind as well.
+  const backLettering = new THREE.Mesh(lettering.geometry, lettering.material);
+  backLettering.position.set(lettering.position.x, 0, -lettering.position.z);
+  backLettering.rotation.y = Math.PI;
+  el.setObject3D('back-label', backLettering);
+  setText(note.priority ? `★ ${note.title}` : note.title);
+  return { el, surface, focus, width, height };
 }
 
-function distanceToOutline(card, direction) {
-  const x = Math.abs(direction.x);
-  const y = Math.abs(direction.y);
-  const halfWidth = card.width / 2 + outlinePadding;
-  const halfHeight = card.height / 2 + outlinePadding;
-  const radius = card.height * 0.3 + outlinePadding;
-  const edge = Math.min(halfWidth / x, halfHeight / y);
-  const cornerX = halfWidth - radius;
-  const cornerY = halfHeight - radius;
-  if (x * edge <= cornerX || y * edge <= cornerY || !Number.isFinite(edge)) return edge;
-  const squared = x * x + y * y;
-  const dot = x * cornerX + y * cornerY;
-  const corner = cornerX * cornerX + cornerY * cornerY - radius * radius;
-  return (dot + Math.sqrt(Math.max(0, dot * dot - squared * corner))) / squared;
+function disposeMeshes(el) {
+  el.object3D.traverse(({ geometry, material }) => {
+    geometry?.dispose();
+    material?.map?.dispose();
+    material?.dispose();
+  });
 }
 
-const bodyMenuButtons = [
-  ['connect', 'Connect', -0.5, 0.1],
-  ['new-note', 'New note', -0.25, 0.1],
-  ['undo', 'Undo', 0, 0.1],
-  ['redo', 'Redo', 0.25, 0.1],
-  ['suggest', 'AI demo', 0.5, 0.1],
-  ['color', 'Color', -0.5, -0.03],
-  ['priority', 'Priority', -0.25, -0.03],
-  ['ai-setting', 'AI toggle', 0, -0.03],
-  ['follow', 'Follow me', 0.25, -0.03],
-  ['adjust-map', 'Adjust', 0.5, -0.03],
-  ['accept', 'Add', -0.25, -0.34],
-  ['skip', 'Skip', 0, -0.34],
-  ['why', 'Why?', 0.25, -0.34],
-  ['toggle-body-menu', '−', 0.5, 0.35],
-];
+// Links end slightly inside the outline, hidden behind the note.
+function isUnderNote({ width, height }, { x, y }) {
+  const radius = height / 2;
+  return Math.hypot(Math.max(0, Math.abs(x) - (width / 2 - radius)), y) < radius - 0.01;
+}
 
-const adjustmentButtons = [
-  ['map-smaller', 'Smaller', -0.375, 0.1],
-  ['map-larger', 'Larger', -0.125, 0.1],
-  ['map-lower', 'Lower', 0.125, 0.1],
-  ['map-higher', 'Higher', 0.375, 0.1],
-  ['map-turn-left', 'Turn left', -0.375, -0.04],
-  ['map-turn-right', 'Turn right', -0.125, -0.04],
-  ['map-center', 'Center here', 0.125, -0.04],
-  ['finish-adjustment', 'Done', 0.375, -0.04],
+// Menu pages: [action, label, x, y]. All sizes are in menu units.
+const menuWidth = 1.5; // of the content, the panel is a little wider
+const column = (index, count) => (index - (count - 1) / 2) * (menuWidth / count);
+const tileRow = (y, count, tiles) =>
+  tiles.map(([action, label], index) => [
+    action,
+    label,
+    column(index, count),
+    y,
+    menuWidth / count,
+  ]);
+const menuPages = {
+  main: {
+    title: 'Map tools',
+    bottom: -0.42,
+    buttons: [
+      ...tileRow(0.06, 6, [
+        ['new-note', 'New note'],
+        ['speak', 'Speak'],
+        ['connect', 'Connect'],
+        ['color', 'Color'],
+        ['priority', 'Priority'],
+        ['suggest', 'Suggest'],
+      ]),
+      ...tileRow(-0.27, 6, [
+        ['undo', 'Undo'],
+        ['redo', 'Redo'],
+        ['follow', 'Follow me'],
+        ['bring-here', 'Bring here'],
+        ['adjust-map', 'Adjust'],
+        ['ai-setting', 'AI ideas'],
+      ]),
+    ],
+  },
+  adjust: {
+    title: 'Adjust map',
+    bottom: -0.29,
+    buttons: [
+      ...tileRow(0.1, 4, [
+        ['map-smaller', 'Smaller'],
+        ['map-larger', 'Larger'],
+        ['map-lower', 'Lower'],
+        ['map-higher', 'Higher'],
+      ]),
+      ...tileRow(-0.13, 4, [
+        ['map-turn-left', 'Turn left'],
+        ['map-turn-right', 'Turn right'],
+        ['map-center', 'Center here'],
+        ['finish-adjustment', 'Done'],
+      ]),
+    ],
+  },
+  color: {
+    title: 'Note color',
+    bottom: -0.43,
+    buttons: [0, 5].flatMap((start) =>
+      tileRow(
+        start ? -0.13 : 0.1,
+        5,
+        palette.slice(start, start + 5).map(({ name }, index) => [`color-${start + index}`, name]),
+      ),
+    ),
+  },
+};
+const suggestionBottom = -0.78;
+const explanationBottom = -0.87; // the explanation opens below the buttons, so they stay in place
+// Buttons without an icon: [action, label, x, y, page]
+const textButtons = [
+  ['accept', 'Add', -0.51, -0.67, 'main'],
+  ['skip', 'Skip', 0, -0.67, 'main'],
+  ['why', 'Why?', 0.51, -0.67, 'main'],
+  ['finish-color', 'Done', 0.51, -0.32, 'color'],
 ];
 
 AFRAME.registerComponent('spatial-mind-map', {
@@ -200,10 +414,13 @@ AFRAME.registerComponent('spatial-mind-map', {
     this.selected = 1;
     this.past = [];
     this.future = [];
-    this.aiEnabled = false;
+    this.aiEnabled = settings.ai;
+    this.stopListening = undefined; // set while the microphone is on
+    this.skippedIdeas = new Map(); // note id -> titles skipped for that note
     this.followViewer = false;
     this.bodyMenuOpen = false;
     this.adjustMapOpen = false;
+    this.colorsOpen = false;
     this.bodyOrigin = new THREE.Vector3();
     this.bodyForward = new THREE.Vector3(0, 0, -1);
     this.bodyRight = new THREE.Vector3();
@@ -219,9 +436,14 @@ AFRAME.registerComponent('spatial-mind-map', {
       [
         'ai-enabled',
         'adjust-map-controls',
+        'color-palette',
         'desktop-tools-toggle',
         'map-tools',
         'note-editor',
+        'note-text',
+        'speak-note',
+        'speech-language',
+        'speech-status',
         'selected-note',
         'map-status',
         'suggestion-intro',
@@ -242,7 +464,7 @@ AFRAME.registerComponent('spatial-mind-map', {
           'click',
           () => {
             const look = this.scene.querySelector('[look-controls]')?.components['look-controls'];
-            if (!look || this.scene.is('vr-mode') || this.scene.is('ar-mode')) return;
+            if (!look || inHeadset(this.scene)) return;
             look.yawObject.rotation.y = -degrees(Number(button.dataset.lookDirection));
             look.pitchObject.rotation.x = 0;
             look.updateOrientation();
@@ -261,6 +483,16 @@ AFRAME.registerComponent('spatial-mind-map', {
       (event) => this.setAiEnabled(event.currentTarget.checked),
       options,
     );
+    palette.forEach(({ name, fill, line }, index) => {
+      const swatch = document.createElement('button');
+      swatch.type = 'button';
+      swatch.dataset.mapAction = `color-${index}`;
+      swatch.title = name;
+      swatch.setAttribute('aria-label', name);
+      swatch.style.background = fill;
+      swatch.style.borderColor = line;
+      this.dom['color-palette'].append(swatch);
+    });
     const inspector = document.querySelector('.inspector');
     inspector.addEventListener(
       'click',
@@ -286,11 +518,45 @@ AFRAME.registerComponent('spatial-mind-map', {
     document
       .getElementById('cancel-note')
       .addEventListener('click', () => this.dom['note-editor'].close(), options);
-    this.dom['note-editor'].addEventListener('close', () => this.updateUi(), options);
+    this.dom['note-editor'].addEventListener(
+      'close',
+      () => {
+        if (this.dom['speak-note'].getAttribute('aria-pressed') === 'true') this.cancelListening();
+        this.updateUi();
+      },
+      options,
+    );
+    this.dom['speak-note'].addEventListener(
+      'click',
+      () => {
+        if (this.stopListening) this.cancelListening();
+        else this.dictateIntoEditor();
+      },
+      options,
+    );
+    this.dom['speech-language'].value = settings.language;
+    this.dom['speech-language'].addEventListener(
+      'change',
+      (event) => {
+        this.cancelListening();
+        saveSettings({ language: event.currentTarget.value });
+      },
+      options,
+    );
+    document.addEventListener(
+      'mindweb-settings',
+      () => {
+        if (settings.ai !== this.aiEnabled) this.setAiEnabled(settings.ai);
+        if (!settings.microphone) this.cancelListening();
+        this.updateUi();
+      },
+      options,
+    );
     this.scene.addEventListener('enter-vr', () => this.updateUi(), options);
     this.scene.addEventListener(
       'exit-vr',
       () => {
+        this.cancelListening();
         this.release();
         this.updateUi();
       },
@@ -322,9 +588,42 @@ AFRAME.registerComponent('spatial-mind-map', {
   bindPointer(options) {
     const pointer = new THREE.Vector2();
     const ray = new THREE.Raycaster();
-    const canPick = (event) =>
-      event.target === this.scene.canvas && !this.scene.is('vr-mode') && !this.scene.is('ar-mode');
+    const canPick = (event) => event.target === this.scene.canvas && !inHeadset(this.scene);
+    const pick = (event) => {
+      const bounds = this.scene.canvas.getBoundingClientRect();
+      pointer.set(
+        ((event.clientX - bounds.left) / bounds.width) * 2 - 1,
+        1 - ((event.clientY - bounds.top) / bounds.height) * 2,
+      );
+      this.scene.object3D.updateMatrixWorld();
+      ray.setFromCamera(pointer, this.scene.camera);
+      const targets = [...this.cards.values()].map(({ surface }) => surface);
+      if (this.menuPanel.object3D.visible) {
+        targets.push(this.menuPanel.getObject3D('backdrop'));
+        this.menuButtons.forEach(({ el, surface }) => {
+          if (el.object3D.visible) targets.push(surface);
+        });
+      } else if (this.menuBadge.el.object3D.visible) {
+        targets.push(this.menuBadge.surface);
+      }
+      return ray.intersectObjects(targets)[0]?.object.el;
+    };
     let press = null;
+    let hovered;
+    this.scene.addEventListener(
+      'pointermove',
+      (event) => {
+        if (press || !this.scene.camera) return;
+        const hit = canPick(event) ? pick(event) : undefined;
+        const target = hit?.classList.contains('interactive') ? hit : undefined;
+        if (target === hovered) return;
+        hovered?.emit('mouseleave', undefined, false);
+        target?.emit('mouseenter', undefined, false);
+        hovered = target;
+        this.scene.canvas.style.cursor = target ? 'pointer' : '';
+      },
+      options,
+    );
     this.scene.addEventListener(
       'pointerdown',
       (event) => {
@@ -354,23 +653,7 @@ AFRAME.registerComponent('spatial-mind-map', {
         )
           return;
 
-        const bounds = this.scene.canvas.getBoundingClientRect();
-        pointer.set(
-          ((event.clientX - bounds.left) / bounds.width) * 2 - 1,
-          1 - ((event.clientY - bounds.top) / bounds.height) * 2,
-        );
-        this.scene.object3D.updateMatrixWorld();
-        ray.setFromCamera(pointer, this.scene.camera);
-        const targets = [...this.cards.values()].map(({ surface }) => surface);
-        if (this.menuPanel.object3D.visible) {
-          targets.push(this.menuPanel.getObject3D('backdrop'));
-          this.menuButtons.forEach(({ el, surface }) => {
-            if (el.object3D.visible) targets.push(surface);
-          });
-        } else if (this.menuBadge.el.object3D.visible) {
-          targets.push(this.menuBadge.surface);
-        }
-        const hit = ray.intersectObjects(targets)[0]?.object.el;
+        const hit = pick(event);
         if (hit?.dataset.noteId) this.select(Number(hit.dataset.noteId));
         if (hit?.dataset.mapAction && hit.classList.contains('interactive')) {
           this.act(hit.dataset.mapAction);
@@ -381,40 +664,89 @@ AFRAME.registerComponent('spatial-mind-map', {
   },
 
   buildBodyMenu() {
-    this.menuBadge = panel(this.el, [0, 0, 0], 0.115, 0.052, '#edcce0', 'Menu +');
-    this.menuBadge.el.id = 'body-menu-toggle';
-    this.menuBadge.el.dataset.mapAction = 'toggle-body-menu';
-    this.menuBadge.el.addEventListener('click', () => {
-      if (this.menuBadge.el.classList.contains('interactive')) this.act('toggle-body-menu');
+    const addButton = (parent, action, [x, y], options) => {
+      const el = entity(parent, [x, y, 0]);
+      el.dataset.mapAction = action;
+      el.addEventListener('click', () => {
+        if (el.classList.contains('interactive')) this.act(action);
+      });
+      return menuButton(el, options);
+    };
+    this.menuBadge = addButton(this.el, 'toggle-body-menu', [0, 0], {
+      width: 0.125,
+      height: 0.05,
+      radius: 0.025,
+      label: 'Menu +',
+      fontSize: 0.02,
     });
+    this.menuBadge.el.id = 'body-menu-toggle';
+    this.menuBadge.update({ active: true });
 
     const tools = entity(this.el);
     tools.id = 'body-menu-panel';
     tools.object3D.scale.setScalar(0.39);
     this.menuPanel = tools;
-    const backdrop = new THREE.Mesh(
-      roundedRect(1.34, 0.93, 0.085),
-      new THREE.MeshBasicMaterial({ color: '#fffbfa' }),
-    );
-    backdrop.position.z = -0.015;
-    tools.setObject3D('backdrop', backdrop);
-    this.menuTitle = canvasLabel(entity(tools, [-0.12, 0.35, 0]), 0.72, 0.14);
-    this.menuStatus = canvasLabel(entity(tools, [0, 0.22, 0]), 1.12, 0.12);
-    this.menuIdea = canvasLabel(entity(tools, [0, -0.18, 0]), 1.12, 0.22, 2);
+
+    const text = (y, width, height, options) =>
+      canvasLabel(entity(tools, [(width - menuWidth) / 2, y, 0]), width, height, {
+        align: 'left',
+        ...options,
+      });
+    const muted = '#8a7084';
+    this.menuTitle = text(0.37, 0.85, 0.15, { weight: 750 });
+    this.menuStatus = text(0.275, 1.11, 0.1, { color: muted });
+    this.menuNoteCaption = text(0.195, 1.11, 0.085, { weight: 700, color: accent });
+    this.menuMapCaption = text(-0.135, 1.11, 0.085, { weight: 700, color: accent });
+    this.menuIdea = text(-0.49, menuWidth, 0.155, { weight: 700, resolution: 1024 });
+    this.menuWhy = text(-0.797, menuWidth, 0.21, { maxLines: 2, resolution: 1024 });
+
     this.menuButtons = new Map();
-    [...bodyMenuButtons, ...adjustmentButtons].forEach(([action, label, x, y], index) => {
-      const { el, surface, setText } = panel(tools, [x, y, 0], 0.22, 0.1, '#f3dbe9', label);
-      el.dataset.mapAction = action;
-      el.addEventListener('click', () => {
-        if (el.classList.contains('interactive')) this.act(action);
-      });
-      this.menuButtons.set(action, {
-        el,
-        surface,
-        setText,
-        adjustment: index >= bodyMenuButtons.length,
-      });
+    const register = (page, action, position, options) =>
+      this.menuButtons.set(action, { ...addButton(tools, action, position, options), page });
+    for (const [page, { buttons }] of Object.entries(menuPages)) {
+      for (const [action, label, x, y, width] of buttons) {
+        const swatch = palette[/^color-(\d+)$/.exec(action)?.[1]];
+        const options = { width: width - 0.022, height: 0.208, label, icon: action, swatch };
+        register(page, action, [x, y], options);
+      }
+    }
+    for (const [action, label, x, y, page] of textButtons) {
+      register(page, action, [x, y], { width: 0.478, height: 0.115, radius: 0.0575, label });
+    }
+    register(undefined, 'open-intro', [0.55, 0.36], {
+      width: 0.12,
+      height: 0.12,
+      radius: 0.06,
+      icon: 'open-intro',
     });
+    register(undefined, 'toggle-body-menu', [0.69, 0.36], {
+      width: 0.12,
+      height: 0.12,
+      radius: 0.06,
+      icon: 'toggle-body-menu',
+    });
+  },
+
+  // The panel is only as tall as its content.
+  resizeMenu(bottom) {
+    if (bottom === this.menuBottom) return;
+    this.menuBottom = bottom;
+    const top = 0.47;
+    const height = top - bottom;
+    const shape = {
+      backdrop: [roundedRect(menuWidth + 0.11, height, 0.085), '#fffbfa', -0.015],
+      frame: [roundedRect(menuWidth + 0.122, height + 0.012, 0.091, 0.006), '#e3c9d8', -0.015],
+    };
+    for (const [name, [geometry, color, z]] of Object.entries(shape)) {
+      const previous = this.menuPanel.getObject3D(name);
+      if (previous) {
+        previous.geometry.dispose();
+        previous.geometry = geometry;
+      } else {
+        this.menuPanel.setObject3D(name, flatMesh(geometry, color, z));
+      }
+      this.menuPanel.getObject3D(name).position.y = (top + bottom) / 2;
+    }
   },
 
   updateBodyMenuPose() {
@@ -429,20 +761,26 @@ AFRAME.registerComponent('spatial-mind-map', {
 
     const open = this.bodyMenuOpen;
     const target = open ? this.menuPanel.object3D : this.menuBadge.el.object3D;
-    const side = Math.min(open ? 0.29 : 0.35, (open ? 0.13 : 0.22) * camera.aspect);
+    const side = Math.min(open ? 0.34 : 0.35, (open ? 0.15 : 0.22) * camera.aspect);
     this.menuPosition
       .copy(this.bodyOrigin)
       .addScaledVector(this.bodyForward, open ? 1.08 : 0.79)
       .addScaledVector(this.bodyRight, -side);
     this.menuPosition.y -= open ? 0.14 : 0.25;
     target.position.copy(this.el.object3D.worldToLocal(this.menuPosition));
-    target.lookAt(this.bodyOrigin);
+    if (inHeadset(this.scene)) {
+      target.lookAt(this.bodyOrigin);
+    } else {
+      // On a flat screen, a menu parallel to the view looks straight instead of skewed.
+      target.rotation.set(0, Math.atan2(-this.bodyForward.x, -this.bodyForward.z), 0);
+    }
   },
 
   setDesktopTools(open) {
     if (open) {
       this.bodyMenuOpen = false;
       this.adjustMapOpen = false;
+      this.colorsOpen = false;
     }
     this.dom['map-tools'].hidden = !open;
     this.dom['desktop-tools-toggle'].setAttribute('aria-expanded', String(open));
@@ -452,6 +790,22 @@ AFRAME.registerComponent('spatial-mind-map', {
 
   updateFollowPosition() {
     if (this.followViewer) this.centerMapOnViewer();
+  },
+
+  // Put the front of the map where the viewer looks, unless it is roughly there already.
+  bringMapIntoView() {
+    const map = this.graph.object3D;
+    const heading = Math.atan2(-this.bodyForward.x, -this.bodyForward.z);
+    const offset =
+      THREE.MathUtils.euclideanModulo(heading - map.rotation.y + Math.PI, 2 * Math.PI) - Math.PI;
+    if (Math.abs(offset) > degrees(25)) map.rotation.y = heading;
+  },
+
+  // Viewers sit, stand and differ in height, so put the root note at their eye level.
+  matchEyeLevel() {
+    const eyes = this.scene.camera.getWorldPosition(this.followPosition).y;
+    const height = eyes - this.el.object3D.position.y;
+    this.graph.object3D.position.y = THREE.MathUtils.clamp(height, -0.9, 0.6);
   },
 
   centerMapOnViewer() {
@@ -497,154 +851,103 @@ AFRAME.registerComponent('spatial-mind-map', {
   },
 
   drawGraph() {
-    this.cards.forEach(({ el, surface, outline, lettering }) => {
+    for (const { el } of [...this.cards.values(), ...this.edges]) {
+      disposeMeshes(el);
       el.remove();
-      lettering.material.map.dispose();
-      for (const mesh of [surface, outline, lettering]) {
-        mesh.geometry.dispose();
-        mesh.material.dispose();
-      }
-    });
+    }
     this.cards.clear();
-    this.edges.forEach(({ el, mesh, arc }) => {
-      el.remove();
-      mesh.geometry.dispose();
-      mesh.material.dispose();
-      arc.geometry.dispose();
-      arc.material.dispose();
-    });
 
+    const levels = noteLevels(this.map.links);
+    const levelOf = (note) => levels.get(note.id) ?? 2;
     this.map.notes.forEach((note) => {
-      const isRoot = note.id === 1;
-      const width = isRoot ? 0.54 : 0.44;
-      const height = isRoot ? 0.2 : 0.15;
-      const { el, surface, lettering } = panel(
-        this.graph,
-        note.position,
-        width,
-        height,
-        note.color,
-        note.priority ? `★ ${note.title}` : note.title,
-      );
-      surface.material.setValues({ transparent: true, opacity: noteOpacity, depthWrite: false });
-      const outline = new THREE.Mesh(
-        roundedRect(
-          width + 2 * outlinePadding,
-          height + 2 * outlinePadding,
-          height * 0.3 + outlinePadding,
-          outlinePadding,
-        ),
-        new THREE.MeshBasicMaterial({ color: '#b88fa5', side: THREE.DoubleSide }),
-      );
-      el.setObject3D('outline', outline);
+      const card = noteCard(this.graph, note, levelOf(note));
+      const { el } = card;
       if (note.rotation) el.object3D.quaternion.fromArray(note.rotation);
       else el.object3D.rotation.y = -bearing(note.position);
       el.dataset.noteId = note.id;
       el.classList.add('interactive');
       el.addEventListener('click', () => this.select(note.id));
-      this.cards.set(note.id, { el, surface, outline, lettering, width, height });
+      this.cards.set(note.id, card);
     });
 
     this.edges = this.map.links.map(([from, to]) => {
       const el = entity(this.graph);
-      const mesh = new THREE.Mesh(
-        new THREE.CylinderGeometry(linkRadius, linkRadius, 1, 8),
-        new THREE.MeshBasicMaterial({ color: '#a77f99' }),
-      );
-      const arcGeometry = new THREE.BufferGeometry();
-      arcGeometry.setAttribute(
-        'position',
-        new THREE.BufferAttribute(new Float32Array((arcSegments + 1) * 3), 3),
-      );
-      const arc = new THREE.Line(
-        arcGeometry,
-        new THREE.LineBasicMaterial({ color: '#a77f99', transparent: true, opacity: 0.78 }),
-      );
-      arc.frustumCulled = false;
+      // The note further from the root gives the link its color and thickness.
+      const [outer] = [from, to]
+        .map((id) => this.map.notes.find((note) => note.id === id))
+        .sort((a, b) => levelOf(b) - levelOf(a));
+      const mesh = flatMesh(new THREE.BufferGeometry(), lineColors[outer.color]);
       el.setObject3D('mesh', mesh);
-      el.setObject3D('arc', arc);
-      return { from, to, el, mesh, arc };
+      const radius = noteStyles[Math.min(levelOf(outer), 2)].linkRadius;
+      return { from, to, el, mesh, radius, points: [] };
     });
     this.updateLinks();
   },
 
   updateLinks(movedNoteId) {
-    const direction = new THREE.Vector3();
-    const localDirection = new THREE.Vector3();
+    const point = new THREE.Vector3();
     const inverseRotation = new THREE.Quaternion();
-    const startPoint = new THREE.Vector3();
-    const endPoint = new THREE.Vector3();
-    const up = THREE.Object3D.DEFAULT_UP;
-    const putOnEdge = (card, sign, point) => {
-      const { position, quaternion } = card.el.object3D;
-      inverseRotation.copy(quaternion).invert();
-      localDirection.copy(direction).multiplyScalar(sign).applyQuaternion(inverseRotation);
-      const distance = distanceToOutline(card, localDirection);
-      if (Number.isFinite(distance)) {
-        point
-          .set(localDirection.x * distance, localDirection.y * distance, -outlinePadding)
-          .applyQuaternion(quaternion)
-          .add(position);
-      }
-      return distance;
-    };
-    this.edges.forEach(({ from, to, mesh: line, arc }) => {
+    const toLocal = ({ el: { object3D } }, vector) =>
+      vector
+        .sub(object3D.position)
+        .applyQuaternion(inverseRotation.copy(object3D.quaternion).invert());
+
+    this.edges.forEach((edge) => {
+      const { from, to, mesh, radius } = edge;
       if (movedNoteId !== undefined && from !== movedNoteId && to !== movedNoteId) return;
       const startCard = this.cards.get(from);
       const endCard = this.cards.get(to);
       const start = startCard.el.object3D.position;
       const end = endCard.el.object3D.position;
-      if (crossesCenter(start, end)) {
-        // Long branches wrap around the outside of the room instead of crossing the viewer.
-        const points = arc.geometry.attributes.position;
-        const startAngle = Math.atan2(start.x, -start.z);
-        const endAngle = Math.atan2(end.x, -end.z);
-        const turn =
-          THREE.MathUtils.euclideanModulo(endAngle - startAngle + Math.PI, 2 * Math.PI) - Math.PI;
-        const startRadius = Math.hypot(start.x, start.z);
-        const endRadius = Math.hypot(end.x, end.z);
-        for (let index = 0; index <= arcSegments; index++) {
-          const t = index / arcSegments;
-          const angle = startAngle + t * turn;
-          const radius = THREE.MathUtils.lerp(startRadius, endRadius, t);
-          points.setXYZ(
-            index,
-            Math.sin(angle) * radius,
-            THREE.MathUtils.lerp(start.y, end.y, t),
-            -Math.cos(angle) * radius,
-          );
-        }
-        direction.fromBufferAttribute(points, 1).sub(start).normalize();
-        const startTrim = putOnEdge(startCard, 1, startPoint);
-        direction
-          .copy(end)
-          .sub(localDirection.fromBufferAttribute(points, arcSegments - 1))
-          .normalize();
-        const endTrim = putOnEdge(endCard, -1, endPoint);
-        points.setXYZ(0, startPoint.x, startPoint.y, startPoint.z);
-        points.setXYZ(arcSegments, endPoint.x, endPoint.y, endPoint.z);
-        points.needsUpdate = true;
-        line.visible = false;
-        arc.visible = Number.isFinite(startTrim + endTrim);
-        return;
-      }
 
-      arc.visible = false;
-      direction.subVectors(end, start);
-      const length = direction.length();
-      if (length === 0) {
-        line.visible = false;
-        return;
-      }
-      direction.divideScalar(length);
-      const startTrim = putOnEdge(startCard, 1, startPoint);
-      const endTrim = putOnEdge(endCard, -1, endPoint);
-      line.visible = startTrim + endTrim < length;
-      if (!line.visible) return;
-      direction.subVectors(endPoint, startPoint);
-      line.position.copy(startPoint).lerp(endPoint, 0.5);
-      line.scale.y = direction.length();
-      line.quaternion.setFromUnitVectors(up, direction.normalize());
+      // Find where the path comes out from under a note, walking from t = origin.
+      const leaveNote = (card, origin) => {
+        const at = (distance) => Math.abs(origin - distance);
+        const covered = (distance) =>
+          isUnderNote(card, toLocal(card, linkPoint(start, end, at(distance), point)));
+        let outside = 0;
+        while (outside < 1 && covered(outside)) outside += 1 / 64;
+        let inside = Math.max(0, outside - 1 / 64);
+        for (let step = 0; step < 6; step++) {
+          const middle = (inside + outside) / 2;
+          if (covered(middle)) inside = middle;
+          else outside = middle;
+        }
+        return at(outside);
+      };
+      const first = leaveNote(startCard, 0);
+      const last = leaveNote(endCard, 1);
+      mesh.visible = first < last;
+      if (!mesh.visible) return;
+
+      const points = Array.from({ length: linkSegments + 1 }, (_, index) =>
+        linkPoint(
+          start,
+          end,
+          THREE.MathUtils.lerp(first, last, index / linkSegments),
+          new THREE.Vector3(),
+        ),
+      );
+      // Ease both ends to just behind their note, also when the note is tilted.
+      const behind = (card, vector) => {
+        const depth = toLocal(card, point.copy(vector)).z;
+        return new THREE.Vector3(0, 0, -0.01 - depth).applyQuaternion(card.el.object3D.quaternion);
+      };
+      const startShift = behind(startCard, points[0]);
+      const endShift = behind(endCard, points[linkSegments]);
+      points.forEach((vector, index) => {
+        const t = index / linkSegments;
+        vector.addScaledVector(startShift, 1 - t).addScaledVector(endShift, t);
+      });
+      edge.points = points;
+      mesh.geometry.dispose();
+      mesh.geometry = new THREE.TubeGeometry(
+        new THREE.CatmullRomCurve3(points),
+        linkSegments,
+        radius,
+        8,
+      );
+      mesh.frustumCulled = false;
     });
   },
 
@@ -664,6 +967,13 @@ AFRAME.registerComponent('spatial-mind-map', {
       this.status = 'These notes are already connected.';
     } else {
       this.save();
+      const levels = noteLevels(this.map.links);
+      const [source, target] = [this.selected, id].map((noteId) =>
+        this.map.notes.find((note) => note.id === noteId),
+      );
+      // A loose note takes on the color of the branch it joins.
+      if (!levels.has(source.id) && levels.get(target.id) > 0) source.color = target.color;
+      if (!levels.has(target.id) && levels.get(source.id) > 0) target.color = source.color;
       this.map.links.push([this.selected, id]);
       this.connecting = false;
       this.status = 'Notes connected.';
@@ -680,16 +990,14 @@ AFRAME.registerComponent('spatial-mind-map', {
     const parent = this.map.notes.find((note) => note.id === from);
     const mapRotation = this.graph.object3D.getWorldQuaternion(new THREE.Quaternion());
     const localHeading = this.bodyForward.clone().applyQuaternion(mapRotation.invert());
-    const angle = parent ? bearing(parent.position) : Math.atan2(localHeading.x, -localHeading.z);
-    const preferredHeight = parent
-      ? THREE.MathUtils.clamp(parent.position[1] + 0.28, -0.65, 0.65)
-      : -0.32;
-    const position = findOpenPosition(this.map.notes, angle, preferredHeight);
+    const position = parent
+      ? findBranchPosition(this.map, parent)
+      : findOpenPosition(this.map.notes, Math.atan2(localHeading.x, -localHeading.z), -0.32);
     this.map.notes.push({
       id,
       title,
       position,
-      color: colors[index % colors.length],
+      color: parent && parent.id !== 1 ? parent.color : colors[index % colors.length],
     });
     if (from) this.map.links.push([from, id]);
     this.selected = id;
@@ -718,27 +1026,187 @@ AFRAME.registerComponent('spatial-mind-map', {
 
   setAiEnabled(enabled) {
     this.aiEnabled = enabled;
+    if (settings.ai !== enabled) saveSettings({ ai: enabled });
     this.suggestion = null;
     this.connecting = false;
-    this.status = enabled ? 'Demo suggestions enabled.' : 'Demo suggestions paused.';
+    this.status = enabled ? 'AI suggestions enabled.' : 'AI suggestions paused.';
     this.updateUi();
+  },
+
+  openNoteEditor() {
+    this.bodyMenuOpen = false;
+    this.dom['speech-status'].textContent = '';
+    if (!this.dom['note-editor'].open) this.dom['note-editor'].showModal();
+    this.updateUi();
+  },
+
+  // Why voice input cannot start, or undefined if it can.
+  speechProblem() {
+    if (!speechSupported) return 'This browser does not support voice input.';
+    if (!settings.microphone) return 'Allow voice input under Demo & privacy first.';
+    return undefined;
+  },
+
+  cancelListening() {
+    this.stopListening?.();
+    this.stopListening = undefined;
+    const button = this.dom['speak-note'];
+    if (button.getAttribute('aria-pressed') === 'true') this.dom['speech-status'].textContent = '';
+    button.textContent = 'Speak';
+    button.setAttribute('aria-pressed', 'false');
+  },
+
+  // The text lands in the input first, so the viewer can correct it before adding the note.
+  dictateIntoEditor() {
+    const status = this.dom['speech-status'];
+    const problem = this.speechProblem();
+    if (problem) {
+      status.textContent = problem;
+      if (speechSupported) {
+        this.dom['note-editor'].close();
+        document.dispatchEvent(new CustomEvent('mindweb-open-intro'));
+      }
+      return;
+    }
+    const button = this.dom['speak-note'];
+    const input = this.dom['note-text'];
+    button.textContent = 'Stop';
+    button.setAttribute('aria-pressed', 'true');
+    status.textContent = 'Listening… say your idea.';
+    this.stopListening = listen({
+      language: settings.language,
+      onText: (text) => {
+        input.value = toTitle(text);
+      },
+      onEnd: ({ text, problem: failure }) => {
+        this.cancelListening();
+        status.textContent =
+          failure ??
+          (text.trim().length > 32
+            ? 'Shortened to fit on the note.'
+            : 'Check the text, then add it.');
+        input.focus();
+      },
+    });
+  },
+
+  // There is no text field in the scene, so spoken or written notes are added directly.
+  addFromHeadset(text) {
+    this.cancelListening();
+    if (text) this.addNote(toTitle(text));
+    else this.status = 'No note added.';
+    this.updateUi();
+  },
+
+  writeInHeadset(hint) {
+    if (this.stopListening) {
+      this.cancelListening();
+      this.status = 'Input stopped.';
+      return;
+    }
+    if (!hasKeyboard(this.scene)) {
+      this.addNote('New idea');
+      return;
+    }
+    this.status = hint;
+    this.stopListening = askForText({
+      onText: (text) => {
+        this.status = text || hint;
+        this.menuStatus.setText(this.status);
+      },
+      onDone: (text) => this.addFromHeadset(text),
+    });
+  },
+
+  dictateInHeadset() {
+    const keyboardHint = 'Use the microphone key on the keyboard, then close it.';
+    if (this.stopListening) {
+      this.cancelListening();
+      this.status = 'Voice input stopped.';
+    } else if (!settings.microphone) {
+      this.status = 'Voice input is off. Allow it with ? above.';
+    } else if (speechSupported && !this.speechFailed) {
+      this.status = 'Listening… say your idea.';
+      this.stopListening = listen({
+        language: settings.language,
+        onEnd: ({ text, problem, silent }) => {
+          if (text) {
+            this.addFromHeadset(text);
+            return;
+          }
+          this.cancelListening();
+          this.status = problem;
+          // Some headset browsers offer speech recognition that never works.
+          if (!silent && hasKeyboard(this.scene)) {
+            this.speechFailed = true;
+            this.writeInHeadset(keyboardHint);
+          }
+          this.updateUi();
+        },
+      });
+    } else if (hasKeyboard(this.scene)) {
+      this.writeInHeadset(keyboardHint);
+    } else {
+      this.status = 'This headset browser does not support voice input.';
+    }
+  },
+
+  // Offer the next idea for the selected note that is neither on the map nor skipped.
+  suggestNext() {
+    const note = this.map.notes.find(({ id }) => id === this.selected);
+    const titles = pathToRoot(this.map, note).map(({ title }) => title);
+    const ideas = ideasFor(titles).filter(
+      ([title]) => !this.map.notes.some((item) => item.title === title),
+    );
+    if (!this.skippedIdeas.has(note.id)) this.skippedIdeas.set(note.id, new Set());
+    const skipped = this.skippedIdeas.get(note.id);
+    const index = ideas.findIndex(([title]) => !skipped.has(title));
+    if (index < 0) {
+      skipped.clear(); // asking again starts over
+      this.suggestion = null;
+      this.status = 'No more ideas for this note. Suggest starts over.';
+      return;
+    }
+    const [title, why] = ideas[index];
+    this.suggestion = { title, why, from: note.id };
+    this.status = `Idea ${index + 1} of ${ideas.length}. Add it or skip to the next.`;
+  },
+
+  setColor({ name, fill }) {
+    const note = this.map.notes.find(({ id }) => id === this.selected);
+    if (note.color === fill) return;
+    this.save();
+    note.color = fill;
+    this.status = `Note color: ${name}.`;
+    this.drawGraph();
   },
 
   act(action) {
     if (this.held) return;
+    const color = /^color-(\d+)$/.exec(action);
+    if (color) {
+      this.setColor(palette[Number(color[1])]);
+      this.updateUi();
+      return;
+    }
     switch (action) {
       case 'toggle-body-menu':
         this.bodyMenuOpen = !this.bodyMenuOpen;
-        if (!this.bodyMenuOpen) this.adjustMapOpen = false;
+        if (!this.bodyMenuOpen) {
+          this.adjustMapOpen = false;
+          this.colorsOpen = false;
+        }
         break;
       case 'follow':
         this.followViewer = !this.followViewer;
+        if (this.followViewer) this.bringMapIntoView();
         this.status = this.followViewer
           ? 'The map follows you as you walk.'
           : 'The map stays here.';
         break;
       case 'adjust-map':
         this.adjustMapOpen = !this.adjustMapOpen;
+        this.colorsOpen = false;
         this.status = this.adjustMapOpen ? 'Choose how to adjust the map.' : 'Map tools ready.';
         break;
       case 'finish-adjustment':
@@ -761,14 +1229,31 @@ AFRAME.registerComponent('spatial-mind-map', {
         if (this.connecting) this.bodyMenuOpen = false;
         break;
       case 'new-note':
-        if (this.scene.is('vr-mode') || this.scene.is('ar-mode')) {
-          this.addNote('New idea');
+        if (inHeadset(this.scene)) {
+          this.writeInHeadset('Write your idea, then close the keyboard.');
+          break;
         } else {
-          this.bodyMenuOpen = false;
-          if (!this.dom['note-editor'].open) this.dom['note-editor'].showModal();
-          this.updateUi();
+          this.openNoteEditor();
         }
         return;
+      case 'speak':
+        if (inHeadset(this.scene)) {
+          this.dictateInHeadset();
+          break;
+        }
+        this.openNoteEditor();
+        this.dictateIntoEditor();
+        return;
+      case 'open-intro':
+        this.bodyMenuOpen = false;
+        document.dispatchEvent(new CustomEvent('mindweb-open-intro'));
+        break;
+      case 'bring-here':
+        this.centerMapOnViewer();
+        this.bringMapIntoView();
+        if (inHeadset(this.scene)) this.matchEyeLevel();
+        this.status = 'The map is in front of you.';
+        break;
       case 'undo':
         this.restore(this.past, this.future, 'Last change undone.');
         break;
@@ -776,47 +1261,42 @@ AFRAME.registerComponent('spatial-mind-map', {
         this.restore(this.future, this.past, 'Last change restored.');
         break;
       case 'color':
+        this.colorsOpen = !this.colorsOpen;
+        this.adjustMapOpen = false;
+        this.status = this.colorsOpen ? 'Choose a color for the note.' : 'Map tools ready.';
+        break;
+      case 'finish-color':
+        this.colorsOpen = false;
+        this.status = 'Map tools ready.';
+        break;
       case 'priority': {
         const note = this.map.notes.find(({ id }) => id === this.selected);
         this.save();
-        if (action === 'color') {
-          note.color = colors[(colors.indexOf(note.color) + 1) % colors.length];
-          this.status = 'Note color changed.';
-        } else {
-          note.priority = !note.priority;
-          this.status = note.priority ? 'Note marked as a priority.' : 'Priority removed.';
-        }
+        note.priority = !note.priority;
+        this.status = note.priority ? 'Note marked as a priority.' : 'Priority removed.';
         this.drawGraph();
         break;
       }
       case 'ai-setting':
         this.setAiEnabled(!this.aiEnabled);
         return;
-      case 'suggest': {
+      case 'suggest':
         if (!this.aiEnabled) return;
-        const note = this.map.notes.find(({ id }) => id === this.selected);
-        const key = note.title.toLowerCase();
-        const contextual = Object.hasOwn(demoIdeas, key) ? demoIdeas[key] : undefined;
-        const ideas = [
-          contextual,
-          ['Next experiment', 'Pick one assumption you can test with a small experiment.'],
-          ['Success metric', 'Choose a measurable outcome so you can tell if the idea worked.'],
-          ['Open question', 'Write down what you still need to learn about this idea.'],
-        ].filter(Boolean);
-        const idea = ideas.find(([title]) => !this.map.notes.some((item) => item.title === title));
         this.connecting = false;
-        this.suggestion = idea ? { title: idea[0], why: idea[1], from: note.id } : null;
-        this.status = idea
-          ? 'Review the suggestion before adding it.'
-          : 'All demo ideas are already on the map.';
+        if (this.suggestion) {
+          this.suggestion = null;
+          this.status = 'Ideas closed.';
+        } else {
+          this.suggestNext();
+        }
         break;
-      }
       case 'accept':
         if (this.suggestion) this.addNote(this.suggestion.title, this.suggestion.from);
         return;
       case 'skip':
-        this.suggestion = null;
-        this.status = 'Suggestion skipped.';
+        if (!this.suggestion) return;
+        this.skippedIdeas.get(this.suggestion.from).add(this.suggestion.title);
+        this.suggestNext();
         break;
       case 'why':
         if (this.suggestion) this.suggestion.explained = !this.suggestion.explained;
@@ -827,9 +1307,9 @@ AFRAME.registerComponent('spatial-mind-map', {
 
   updateUi() {
     const selected = this.map.notes.find((note) => note.id === this.selected);
-    this.cards.forEach(({ outline }, id) =>
-      outline.material.color.set(id === this.selected ? accent : '#b88fa5'),
-    );
+    this.cards.forEach(({ focus }, id) => {
+      focus.visible = id === this.selected;
+    });
     const dom = this.dom;
     dom['selected-note'].textContent = selected.priority ? `★ ${selected.title}` : selected.title;
     dom['ai-enabled'].checked = this.aiEnabled;
@@ -846,14 +1326,18 @@ AFRAME.registerComponent('spatial-mind-map', {
     button('follow').setAttribute('aria-pressed', String(this.followViewer));
     button('adjust-map').setAttribute('aria-expanded', String(this.adjustMapOpen));
     dom['adjust-map-controls'].hidden = !this.adjustMapOpen;
+    button('color').setAttribute('aria-expanded', String(this.colorsOpen));
+    dom['color-palette'].hidden = !this.colorsOpen;
+    colors.forEach((fill, index) =>
+      button(`color-${index}`).setAttribute('aria-pressed', String(fill === selected.color)),
+    );
     button('priority').setAttribute('aria-pressed', String(Boolean(selected.priority)));
-    button('suggest').hidden = !this.aiEnabled || Boolean(this.suggestion);
+    button('suggest').hidden = !this.aiEnabled;
+    button('suggest').textContent = this.suggestion ? 'Close ideas' : 'Suggest an idea';
     button('why').setAttribute('aria-expanded', String(Boolean(this.suggestion?.explained)));
 
     const showBodyTools =
-      this.scene.is('vr-mode') ||
-      this.scene.is('ar-mode') ||
-      (dom['map-tools'].hidden && !dom['note-editor'].open);
+      inHeadset(this.scene) || (dom['map-tools'].hidden && !dom['note-editor'].open);
     const showPanel = showBodyTools && this.bodyMenuOpen;
     const showBadge = showBodyTools && !this.bodyMenuOpen;
     this.menuBadge.el.setAttribute('visible', showBadge);
@@ -862,33 +1346,44 @@ AFRAME.registerComponent('spatial-mind-map', {
     this.menuPanel.classList.toggle('interactive', showPanel);
     this.updateBodyMenuPose();
     this.updateFollowPosition();
-    this.menuTitle.setText(this.adjustMapOpen ? 'Adjust map' : 'Map tools');
+    const openPage = this.colorsOpen ? 'color' : this.adjustMapOpen ? 'adjust' : 'main';
+    const { title, bottom } = menuPages[openPage];
+    const isMain = openPage === 'main';
+    const idea = isMain ? this.suggestion : null;
+    const ideaBottom = idea?.explained ? explanationBottom : suggestionBottom;
+    this.resizeMenu(idea ? ideaBottom : bottom);
+    this.menuTitle.setText(title);
     this.menuStatus.setText(this.status);
-    const ideaText = this.suggestion?.explained
-      ? this.suggestion.why
-      : (this.suggestion?.title ?? '');
-    this.menuIdea.setText(this.adjustMapOpen ? '' : ideaText);
-    this.menuButtons.forEach(({ el, surface, setText, adjustment }, action) => {
+    this.menuNoteCaption.setText(isMain ? `Note · ${selected.title}` : '');
+    this.menuMapCaption.setText(isMain ? 'Map' : '');
+    this.menuIdea.setText(idea?.title ?? '');
+    this.menuWhy.setText(idea?.explained ? idea.why : '');
+    this.menuButtons.forEach(({ el, update, page }, action) => {
       const suggestionAction = ['accept', 'skip', 'why'].includes(action);
       const visible =
         showPanel &&
-        (action === 'toggle-body-menu' || adjustment === this.adjustMapOpen) &&
-        (!suggestionAction || Boolean(this.suggestion)) &&
-        (action !== 'suggest' || this.aiEnabled);
+        (page === undefined || page === openPage) &&
+        (!suggestionAction || Boolean(this.suggestion));
       const enabled =
         visible &&
         (action !== 'undo' || this.past.length > 0) &&
-        (action !== 'redo' || this.future.length > 0);
+        (action !== 'redo' || this.future.length > 0) &&
+        (action !== 'suggest' || this.aiEnabled);
       el.setAttribute('visible', visible);
       el.classList.toggle('interactive', enabled);
-      const highlighted =
+      const active =
         (action === 'connect' && this.connecting) ||
+        (action === 'speak' && Boolean(this.stopListening)) ||
         (action === 'ai-setting' && this.aiEnabled) ||
+        (action === 'suggest' && Boolean(this.suggestion)) ||
+        (action === 'why' && Boolean(this.suggestion?.explained)) ||
         (action === 'follow' && this.followViewer) ||
-        (action === 'priority' && selected.priority);
-      if (action === 'follow') setText(this.followViewer ? 'Following' : 'Follow me');
-      surface.material.color.set(highlighted ? '#dbaecc' : enabled ? '#f3dbe9' : '#f3ebed');
+        (action === 'priority' && Boolean(selected.priority)) ||
+        action === `color-${colors.indexOf(selected.color)}` ||
+        ['accept', 'finish-color', 'finish-adjustment'].includes(action);
+      update({ active, enabled, ...(!enabled && { hover: false }) });
     });
+    this.menuButtons.get('follow').update({ label: this.followViewer ? 'Following' : 'Follow me' });
     this.scene
       .querySelectorAll('[raycaster]')
       .forEach((el) => el.components.raycaster?.refreshObjects());
@@ -937,6 +1432,7 @@ AFRAME.registerComponent('spatial-mind-map', {
   },
 
   remove() {
+    this.cancelListening();
     this.events.abort();
   },
 });
