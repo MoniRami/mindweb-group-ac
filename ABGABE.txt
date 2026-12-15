@@ -1,8 +1,11 @@
 MINDWEB | Group AC
 Clickable prototype evidence
 
+App:  https://monirami.github.io/mindweb-group-ac/
+Code: https://github.com/MoniRami/mindweb-group-ac
+
 Open before submission
-[ ] Add and verify a reviewer-accessible link: ______________________
+[ ] Open the app link in a private window to check that it works for everyone.
 [ ] Test on the headset and fill in "Headset feedback" below.
 [ ] Copy the screenshots from test-results/ into the submission. Git ignores
     that folder, so they are not in the repository.
