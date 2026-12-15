@@ -38,7 +38,7 @@ Other tools in the menu:
 
 - **Connect** links the selected note to the next one you choose.
 - **Color** and **Priority** style the selected note.
-- **AI ideas** turns suggestions on, **Suggest** shows one for the selected note. Add it, or skip to the next.
+- **AI ideas** shows a suggestion for the selected note. Add it, or skip to the next. Turn suggestions off with **?**.
 - **Follow me** takes the map along while you walk. It does not turn with you.
 - **Bring here** places the map in front of you. **Adjust** changes its size, height and heading.
 

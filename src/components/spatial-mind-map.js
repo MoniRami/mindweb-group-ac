@@ -335,7 +335,7 @@ function isUnderNote({ width, height }, { x, y }) {
 }
 
 // Menu pages: [action, label, x, y]. All sizes are in menu units.
-const menuWidth = 1.72; // of the content, the panel is a little wider
+const menuWidth = 1.26; // of the content, the panel is a little wider
 const column = (index, count) => (index - (count - 1) / 2) * (menuWidth / count);
 const tileRow = (y, count, tiles) =>
   tiles.map(([action, label], index) => [
@@ -348,20 +348,22 @@ const tileRow = (y, count, tiles) =>
 const menuPages = {
   main: {
     title: 'Map tools',
-    bottom: -0.42,
+    bottom: -0.75,
+    // Grouped by what the viewer wants to do: add something, change a note, or use the map.
     buttons: [
-      ...tileRow(0.06, 7, [
+      ...tileRow(0.06, 3, [
+        ['new-note', 'New note'],
+        ['speak', 'Speak'],
+        ['suggest', 'AI ideas'],
+      ]),
+      ...tileRow(-0.27, 5, [
         ['edit', 'Edit'],
         ['connect', 'Connect'],
         ['color', 'Color'],
         ['priority', 'Priority'],
         ['delete', 'Delete'],
-        ['suggest', 'Suggest'],
-        ['ai-setting', 'AI ideas'],
       ]),
-      ...tileRow(-0.27, 7, [
-        ['new-note', 'New note'],
-        ['speak', 'Speak'],
+      ...tileRow(-0.6, 5, [
         ['undo', 'Undo'],
         ['redo', 'Redo'],
         ['follow', 'Follow me'],
@@ -370,6 +372,7 @@ const menuPages = {
       ]),
     ],
   },
+  idea: { title: 'AI idea', bottom: -0.19, buttons: [] },
   adjust: {
     title: 'Adjust map',
     bottom: -0.29,
@@ -400,14 +403,14 @@ const menuPages = {
     ),
   },
 };
-const suggestionBottom = -0.78;
-const explanationBottom = -0.87; // the explanation opens below the buttons, so they stay in place
+const explanationBottom = -0.31; // the explanation opens below the buttons, so they stay in place
 // Buttons without an icon: [action, label, x, y, page]
 const textButtons = [
-  ['accept', 'Add', column(0, 3), -0.67, 'main'],
-  ['skip', 'Skip', 0, -0.67, 'main'],
-  ['why', 'Why?', column(2, 3), -0.67, 'main'],
-  ['finish-color', 'Done', column(2, 3), -0.32, 'color'],
+  ['accept', 'Add', column(0, 4), -0.08, 'idea'],
+  ['skip', 'Skip', column(1, 4), -0.08, 'idea'],
+  ['why', 'Why?', column(2, 4), -0.08, 'idea'],
+  ['close-idea', 'Close', column(3, 4), -0.08, 'idea'],
+  ['finish-color', 'Done', column(3, 4), -0.32, 'color'],
 ];
 
 AFRAME.registerComponent('spatial-mind-map', {
@@ -702,10 +705,12 @@ AFRAME.registerComponent('spatial-mind-map', {
     const muted = '#8a7084';
     this.menuTitle = text(0.37, 0.85, 0.15, { weight: 750 });
     this.menuStatus = text(0.275, 1.11, 0.1, { color: muted });
-    this.menuNoteCaption = text(0.195, 1.11, 0.085, { weight: 700, color: accent });
-    this.menuMapCaption = text(-0.135, 1.11, 0.085, { weight: 700, color: accent });
-    this.menuIdea = text(-0.49, menuWidth, 0.155, { weight: 700, resolution: 1024 });
-    this.menuWhy = text(-0.797, menuWidth, 0.21, { maxLines: 2, resolution: 1024 });
+    // One caption above each row of the main page.
+    this.menuCaptions = [0.195, -0.135, -0.465].map((y) =>
+      text(y, 1.11, 0.085, { weight: 700, color: accent }),
+    );
+    this.menuIdea = text(0.085, menuWidth, 0.155, { weight: 700, resolution: 1024 });
+    this.menuWhy = text(-0.215, menuWidth, 0.21, { maxLines: 2, resolution: 1024 });
 
     this.menuButtons = new Map();
     const register = (page, action, position, options) =>
@@ -719,7 +724,7 @@ AFRAME.registerComponent('spatial-mind-map', {
     }
     for (const [action, label, x, y, page] of textButtons) {
       register(page, action, [x, y], {
-        width: menuWidth / 3 - 0.022,
+        width: menuWidth / 4 - 0.022,
         height: 0.115,
         radius: 0.0575,
         label,
@@ -1232,7 +1237,7 @@ AFRAME.registerComponent('spatial-mind-map', {
     if (index < 0) {
       skipped.clear(); // asking again starts over
       this.suggestion = null;
-      this.status = 'No more ideas for this note. Suggest starts over.';
+      this.status = 'No more ideas. Choose AI ideas to start over.';
       return;
     }
     const [title, why] = ideas[index];
@@ -1356,18 +1361,14 @@ AFRAME.registerComponent('spatial-mind-map', {
         this.drawGraph();
         break;
       }
-      case 'ai-setting':
-        this.setAiEnabled(!this.aiEnabled);
-        return;
       case 'suggest':
-        if (!this.aiEnabled) return;
+        if (!this.aiEnabled) this.setAiEnabled(true); // can be turned off again with ?
         this.connecting = false;
-        if (this.suggestion) {
-          this.suggestion = null;
-          this.status = 'Ideas closed.';
-        } else {
-          this.suggestNext();
-        }
+        this.suggestNext();
+        break;
+      case 'close-idea':
+        this.suggestion = null;
+        this.status = 'Map tools ready.';
         break;
       case 'accept':
         if (this.suggestion) this.addNote(this.suggestion.title, this.suggestion.from);
@@ -1401,38 +1402,35 @@ AFRAME.registerComponent('spatial-mind-map', {
     this.menuPanel.classList.toggle('interactive', showPanel);
     this.updateBodyMenuPose();
     this.updateFollowPosition();
-    const openPage = this.colorsOpen ? 'color' : this.adjustMapOpen ? 'adjust' : 'main';
+    const idea = this.suggestion;
+    let openPage = 'main';
+    if (this.colorsOpen) openPage = 'color';
+    else if (this.adjustMapOpen) openPage = 'adjust';
+    else if (idea) openPage = 'idea';
     const { title, bottom } = menuPages[openPage];
-    const isMain = openPage === 'main';
-    const idea = isMain ? this.suggestion : null;
-    const ideaBottom = idea?.explained ? explanationBottom : suggestionBottom;
-    this.resizeMenu(idea ? ideaBottom : bottom);
+    this.resizeMenu(openPage === 'idea' && idea.explained ? explanationBottom : bottom);
     this.menuTitle.setText(title);
     this.menuStatus.setText(this.status);
-    this.menuNoteCaption.setText(isMain ? `Note · ${selected.title}` : '');
-    this.menuMapCaption.setText(isMain ? 'Map' : '');
-    this.menuIdea.setText(idea?.title ?? '');
-    this.menuWhy.setText(idea?.explained ? idea.why : '');
+    const captions = {
+      main: ['Add', `Note · ${selected.title}`, 'Map'],
+      idea: [`For · ${selected.title}`],
+    };
+    this.menuCaptions.forEach(({ setText }, index) => setText(captions[openPage]?.[index] ?? ''));
+    this.menuIdea.setText(openPage === 'idea' ? idea.title : '');
+    this.menuWhy.setText(openPage === 'idea' && idea.explained ? idea.why : '');
     this.menuButtons.forEach(({ el, update, page }, action) => {
-      const suggestionAction = ['accept', 'skip', 'why'].includes(action);
-      const visible =
-        showPanel &&
-        (page === undefined || page === openPage) &&
-        (!suggestionAction || Boolean(this.suggestion));
+      const visible = showPanel && (page === undefined || page === openPage);
       const enabled =
         visible &&
         (action !== 'undo' || this.past.length > 0) &&
         (action !== 'redo' || this.future.length > 0) &&
-        (action !== 'delete' || this.selected !== rootId) &&
-        (action !== 'suggest' || this.aiEnabled);
+        (action !== 'delete' || this.selected !== rootId);
       el.setAttribute('visible', visible);
       el.classList.toggle('interactive', enabled);
       const active =
         (action === 'connect' && this.connecting) ||
         (action === 'speak' && Boolean(this.stopListening)) ||
-        (action === 'ai-setting' && this.aiEnabled) ||
-        (action === 'suggest' && Boolean(this.suggestion)) ||
-        (action === 'why' && Boolean(this.suggestion?.explained)) ||
+        (action === 'why' && Boolean(idea?.explained)) ||
         (action === 'follow' && this.followViewer) ||
         (action === 'priority' && Boolean(selected.priority)) ||
         action === `color-${colors.indexOf(selected.color)}` ||

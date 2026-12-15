@@ -35,9 +35,9 @@ Core flow
    text tells Hannah what to do next. Undo and Redo revise the connection.
    Evidence: 05-body-menu-open.png, 08-new-note.png, 15-voice-input.png and
    02-connect-notes.png
-5. Select Marketing, turn on AI suggestions and request an idea. Why? explains
-   it. Add creates a note connected to Marketing. Skip shows the next idea and
-   leaves the map as it was.
+5. Select Marketing and choose AI ideas. Why? explains the suggestion. Add
+   creates a note connected to Marketing. Skip shows the next idea and leaves
+   the map as it was.
    Evidence: 03-review-suggestion.png
 6. Choose one of ten named colors for the note or mark it as a priority. The
    star makes the priority recognizable without relying on color.
@@ -51,8 +51,8 @@ Criteria and evidence
 1. Completeness: introduction, demo, creating and connecting notes by keyboard
    or voice, revising links, reviewing optional suggestions, styling notes and
    arranging the map in space.
-2. Clarity: every menu tile has an icon and a label. The menu separates tools
-   for the selected note from tools for the map and names the selected note.
+2. Clarity: every menu tile has an icon and a label. The menu has three groups:
+   adding notes, changing the selected note, which is named, and using the map.
    Active and unavailable tools look different. Branches have their own color,
    and the size of a note shows its level.
 3. Flow: the seven steps above follow one scenario from the first visit to
@@ -90,6 +90,10 @@ Iterations
   2 metres per second.
 - The first menu was a set of similar text buttons with unused space. It was
   redesigned with icons, groups and visible states.
+- After Edit and Delete were added, the group questioned the order of the menu.
+  New note was in the second row, two buttons dealt with AI suggestions and
+  Delete sat between other tools. The menu now has three groups by task, one
+  button for AI ideas, and Delete at the end of its row.
 - Changing a color meant stepping through all colors. A palette now offers
   each color directly.
 - Skipping a suggestion used to bring back the same idea. It now moves on to

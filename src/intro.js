@@ -134,7 +134,7 @@ const steps = [
   },
   {
     title: 'You are ready',
-    text: 'Try Edit, Color, Priority and Follow me in the menu. Turn on AI ideas, then choose Suggest to get ideas you can add or skip.',
+    text: 'Try Edit, Color, Priority and Follow me in the menu. Choose AI ideas to get suggestions you can add or skip.',
   },
 ];
 

@@ -138,10 +138,9 @@ test('guided workflow: open the map, create and connect notes, then review a sug
 
   await selectNote(page, 3);
   expect(await selectedTitle(page)).toBe('Marketing');
-  await useTool(page, 'suggest'); // has no effect before AI ideas are turned on
-  expect(await read(page, 'suggestion')).toBeFalsy();
-  await useTool(page, 'ai-setting');
-  await useTool(page, 'suggest');
+  expect(await read(page, 'aiEnabled')).toBe(false);
+  await useTool(page, 'suggest'); // the viewer's choice also turns suggestions on
+  expect(await read(page, 'aiEnabled')).toBe(true);
   await useTool(page, 'why');
   expect(await read(page, 'suggestion')).toMatchObject({
     title: 'Target audience',
@@ -166,7 +165,7 @@ test('guided workflow: open the map, create and connect notes, then review a sug
   expect((await graph(page)).notes.at(-1).priority).toBeFalsy();
   await useTool(page, 'suggest');
   expect(await read(page, 'suggestion')).toBeTruthy();
-  await useTool(page, 'ai-setting');
+  await useTool(page, 'close-idea');
   expect(await read(page, 'suggestion')).toBeFalsy();
   expect(external).toEqual([]);
 });
