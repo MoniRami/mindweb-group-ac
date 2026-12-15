@@ -1,5 +1,7 @@
 # MindWeb
 
+**Open the app: https://monirami.github.io/mindweb-group-ac/**
+
 MindWeb is a mind map you can stand in. Notes surround you in a 3D scene, and you look around, walk, and add, connect and move ideas with a mouse or with the controllers of a VR headset.
 
 It is the prototype of Group AC for an HCI course, built with JavaScript, [A-Frame](https://aframe.io) 1.8 and [Vite](https://vite.dev). It is based on the course example [hci-intro-a-frame](https://github.com/HCI-TUB/hci-intro-a-frame).
@@ -46,7 +48,7 @@ Other tools in the menu:
 
 ## Try it on a Meta Quest
 
-1. **GitHub Pages:** `.github/workflows/pages.yml` publishes the app. Enable _Settings → Pages → Source: GitHub Actions_, push to `main` and open the URL it prints. The page is public.
+1. **GitHub Pages:** `.github/workflows/pages.yml` publishes the app. Enable _Settings → Pages → Source: GitHub Actions_, push to `main` and open https://monirami.github.io/mindweb-group-ac/ on the Quest. The page is public.
 2. **USB:** enable developer mode on the Quest, install `adb`, plug in, run `npm run quest:usb`, then open `https://localhost:5173` on the Quest.
 3. **Same Wi-Fi:** `npm run dev`, open the printed `https://<laptop-ip>:5173` in Quest Browser, then _Advanced → Proceed_. University Wi-Fi often blocks this. If the server runs in WSL, the printed address is usually not reachable from other devices. Run it in Windows instead.
 
