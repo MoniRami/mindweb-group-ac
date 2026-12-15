@@ -162,12 +162,19 @@ Basis from the course
 
 Our own work without AI tools
 - First version (2026-12-11, Git commit 659edb0, screenshot in
-  docs/first-version.png): we removed the kitchen objects from the example and
-  built our own scene with a welcome card, an AI summary card, a wrist menu
-  (Select, Connect, Undo, Redo) and a tutorial with four steps.
+  docs/first-version.png): we removed the kitchen objects, their hintcards and 
+  desk from the example and built our own scene with a welcome card, an AI 
+  summary card (that was a camera-locked placeholder), a head-locked wrist menu 
+  (using the lazy-follow.js component from the course example with the text: 
+  Select, Connect, Undo, Redo) and an interactable tutorial button that opened 
+  a hintcard with four steps (using the face-camera.js from the course example), 
+  the cards were mainly placeholders and the colors were bland since the main 
+  goal for the first version was to test what we could do using the 3D course 
+  example.
 - Adapted components for this version: hint-card, hint-button, face-camera and
   tutorial-steps. Our changes are marked with "Group AC" in the code.
-- Landing page: slogan, start button and their texts.
+- Landing page: we changed the slogan, start button and their texts to match our
+  project.
 - Logo of MindWeb.
 
 Our contribution to the version built with AI
