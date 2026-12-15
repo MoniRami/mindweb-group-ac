@@ -38,7 +38,9 @@ async function openMap(page) {
 }
 
 async function clickSceneEntity(page, selector) {
-  const point = await page.locator(selector).evaluate((entity) => {
+  const point = await page.locator(selector).evaluate(async (entity) => {
+    // Menus move and open in the next frame, so wait for it before aiming.
+    for (let frame = 0; frame < 2; frame++) await new Promise(requestAnimationFrame);
     const scene = document.querySelector('a-scene');
     const rect = scene.canvas.getBoundingClientRect();
     const position = entity.object3D
@@ -51,6 +53,21 @@ async function clickSceneEntity(page, selector) {
   });
   await page.mouse.click(point.x, point.y);
 }
+
+// Use a tool of the menu in the scene, opening the menu if necessary.
+async function useTool(page, action) {
+  const panel = page.locator('#body-menu-panel');
+  if (!(await panel.evaluate((el) => el.object3D.visible)))
+    await clickSceneEntity(page, '#body-menu-toggle');
+  await clickSceneEntity(page, `#body-menu-panel [data-map-action="${action}"]`);
+}
+// A value of the mind map component, such as its status.
+const read = (page, key) =>
+  page.locator('#mind-map').evaluate((el, name) => el.components['spatial-mind-map'][name], key);
+const selectedTitle = async (page) => {
+  const id = await read(page, 'selected');
+  return (await graph(page)).notes.find((note) => note.id === id).title;
+};
 
 const selectNote = (page, id) => clickSceneEntity(page, `[data-note-id="${id}"]`);
 const screenshot = (page, name) => page.screenshot({ path: `test-results/${name}.png` });
@@ -101,67 +118,56 @@ test('guided workflow: open the map, create and connect notes, then review a sug
     .toBe(true);
   await clickSceneEntity(page, '#body-menu-panel [data-map-action="new-note"]');
   await expect(page.getByRole('dialog', { name: 'New note' })).toBeVisible();
-  await expect(page.locator('#desktop-tools-toggle')).toHaveAttribute('aria-expanded', 'false');
   await screenshot(page, '08-new-note');
   await page.getByRole('textbox', { name: 'New note' }).fill('Pilot users');
   await page.locator('#note-form').getByRole('button', { name: 'Add' }).click();
   await expect(page.getByRole('dialog')).toBeHidden();
-  await expect(page.getByRole('button', { name: 'Desktop tools' })).toHaveAttribute(
-    'aria-expanded',
-    'false',
-  );
 
-  await page.getByRole('button', { name: 'Desktop tools' }).click();
-  const enableAI = page.getByRole('checkbox', { name: 'Enable AI suggestions' });
-  const suggestionButton = page.getByRole('button', { name: 'Suggest an idea' });
-  await expect(enableAI).not.toBeChecked();
-  await expect(suggestionButton).toBeHidden();
-
-  await expect(page.locator('#selected-note')).toHaveText('Pilot users');
-  await page.getByRole('button', { name: 'Connect', exact: true }).click();
-  await expect(page.getByRole('status')).toHaveText('Select another note to link it.');
+  expect(await selectedTitle(page)).toBe('Pilot users');
+  await useTool(page, 'connect');
+  await expect(page.locator('#map-status')).toHaveText('Select another note to link it.');
   await selectNote(page, 4);
-  await expect(page.getByRole('status')).toHaveText('Notes connected.');
+  await expect(page.locator('#map-status')).toHaveText('Notes connected.');
   expect((await graph(page)).links).toContainEqual([6, 4]);
-  await page.getByRole('button', { name: 'Undo' }).click();
+  await useTool(page, 'undo');
   expect((await graph(page)).links).toHaveLength(4);
-  await page.getByRole('button', { name: 'Redo' }).click();
+  await useTool(page, 'redo');
   expect((await graph(page)).links).toHaveLength(5);
+  await useTool(page, 'toggle-body-menu');
   await screenshot(page, '02-connect-notes');
 
   await selectNote(page, 3);
-  await expect(page.locator('#selected-note')).toHaveText('Marketing');
-  await enableAI.check();
-  await suggestionButton.click();
-  await page.getByRole('button', { name: 'Why?' }).click();
-  await expect(page.locator('#suggestion-title')).toHaveText('Target audience');
-  await expect(page.locator('#suggestion-why')).toBeVisible();
+  expect(await selectedTitle(page)).toBe('Marketing');
+  await useTool(page, 'suggest'); // has no effect before AI ideas are turned on
+  expect(await read(page, 'suggestion')).toBeFalsy();
+  await useTool(page, 'ai-setting');
+  await useTool(page, 'suggest');
+  await useTool(page, 'why');
+  expect(await read(page, 'suggestion')).toMatchObject({
+    title: 'Target audience',
+    explained: true,
+  });
   await screenshot(page, '03-review-suggestion');
-  await page.getByRole('button', { name: 'Skip' }).click();
-  await expect(page.locator('#suggestion-title')).toHaveText('Core message');
+  await useTool(page, 'skip');
+  expect((await read(page, 'suggestion')).title).toBe('Core message');
   await expect(page.locator('[data-note-id]')).toHaveCount(6);
-  await page.locator('#suggestion-result').getByRole('button', { name: 'Add' }).click();
+  await useTool(page, 'accept');
   expect((await graph(page)).links).toContainEqual([3, 7]);
   const previousColor = (await graph(page)).notes.at(-1).color;
-  await page.getByRole('button', { name: 'Change color' }).click();
-  const turquoise = page.getByRole('button', { name: 'Turquoise' });
-  await turquoise.click();
-  await expect(turquoise).toHaveAttribute('aria-pressed', 'true');
+  await useTool(page, 'color');
+  await useTool(page, 'color-4');
   expect((await graph(page)).notes.at(-1).color).not.toBe(previousColor);
   await screenshot(page, '11-color-palette');
-  await page.getByRole('button', { name: 'Change color' }).click();
-  await expect(turquoise).toBeHidden();
-  const priority = page.getByRole('button', { name: 'Priority' });
-  await priority.click();
-  await expect(priority).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#selected-note')).toHaveText('★ Core message');
+  await useTool(page, 'finish-color');
+  await useTool(page, 'priority');
+  expect((await graph(page)).notes.at(-1)).toMatchObject({ title: 'Core message', priority: true });
   await screenshot(page, '04-mark-priority');
-  await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(priority).toHaveAttribute('aria-pressed', 'false');
-  await suggestionButton.click();
-  await enableAI.uncheck();
-  await expect(page.locator('#suggestion-result')).toBeHidden();
-  await expect(suggestionButton).toBeHidden();
+  await useTool(page, 'undo');
+  expect((await graph(page)).notes.at(-1).priority).toBeFalsy();
+  await useTool(page, 'suggest');
+  expect(await read(page, 'suggestion')).toBeTruthy();
+  await useTool(page, 'ai-setting');
+  expect(await read(page, 'suggestion')).toBeFalsy();
   expect(external).toEqual([]);
 });
 
@@ -230,8 +236,7 @@ test('XR input can grab, move and rotate a note, then undo the change', async ({
   });
   expect(pose.note.position[0]).not.toBeCloseTo(original[0]);
   expect(pose.angle).toBeCloseTo(0.3);
-  await page.getByRole('button', { name: 'Desktop tools' }).click();
-  await page.getByRole('button', { name: 'Undo' }).click();
+  await useTool(page, 'undo');
   expect((await graph(page)).notes.find(({ id }) => id === 3).position).toEqual(original);
   expect(problems).toEqual([]);
 });
@@ -243,27 +248,14 @@ test('body menu starts compact, expands in the scene and stays with the viewer',
   const badge = '#body-menu-toggle';
   const panel = '#body-menu-panel';
   const visible = (selector) => page.locator(selector).evaluate((el) => el.object3D.visible);
-  await expect(page.getByRole('button', { name: 'Desktop tools' })).toHaveAttribute(
-    'aria-expanded',
-    'false',
-  );
   await expect.poll(() => visible(badge)).toBe(true);
   await expect.poll(() => visible(panel)).toBe(false);
   await clickSceneEntity(page, badge);
   await expect.poll(() => visible(panel)).toBe(true);
   await expect.poll(() => visible(badge)).toBe(false);
-  await expect(page.getByRole('button', { name: 'Desktop tools' })).toHaveAttribute(
-    'aria-expanded',
-    'false',
-  );
   await screenshot(page, '05-body-menu-open');
   await clickSceneEntity(page, `${panel} [data-map-action="toggle-body-menu"]`);
   await expect.poll(() => visible(panel)).toBe(false);
-  await expect.poll(() => visible(badge)).toBe(true);
-  await page.getByRole('button', { name: 'Desktop tools' }).click();
-  await expect.poll(() => visible(badge)).toBe(false);
-  await expect.poll(() => visible(panel)).toBe(false);
-  await page.getByRole('button', { name: 'Desktop tools' }).click();
   await expect.poll(() => visible(badge)).toBe(true);
 
   const movement = await page.evaluate(() => {
@@ -305,24 +297,23 @@ test('the 360 map stays in the room when the viewer walks and turns', async ({ p
   expect(initial.every(([x, , z]) => Math.hypot(x, z) > 2)).toBe(true);
 
   await selectNote(page, 5);
-  await page.getByRole('button', { name: 'Desktop tools' }).click();
-  await expect(page.locator('#selected-note')).toHaveText('Finances');
+  expect(await selectedTitle(page)).toBe('Finances');
   await page.locator('#rig').evaluate((rig) => rig.object3D.position.set(0.4, 0.2, 0.25));
   await page.getByRole('button', { name: 'Front' }).click();
   expect(await positions()).toEqual(initial);
 
   await page.getByRole('button', { name: 'Behind' }).click();
-  await page.getByRole('button', { name: 'New note', exact: true }).click();
+  await useTool(page, 'new-note');
   await page.getByRole('textbox', { name: 'New note' }).fill('Idea behind me');
   await page.locator('#note-form').getByRole('button', { name: 'Add' }).click();
   const added = (await graph(page)).notes.at(-1);
   expect(added.title).toBe('Idea behind me');
   expect(added.position[2]).toBeGreaterThan(1.8);
   await screenshot(page, '06-map-behind');
-  await page.getByRole('button', { name: 'Connect', exact: true }).click();
+  await useTool(page, 'connect');
   await page.getByRole('button', { name: 'Front' }).click();
   await selectNote(page, 1);
-  await expect(page.getByRole('status')).toHaveText('Notes connected.');
+  await expect(page.locator('#map-status')).toHaveText('Notes connected.');
   const wrapped = await page.locator('#mind-map').evaluate((el) => {
     const map = el.components['spatial-mind-map'];
     const { mesh, points } = map.edges.at(-1);
@@ -367,16 +358,14 @@ test('Follow me moves the map horizontally without turning and can pin it again'
   await page.getByRole('button', { name: 'Behind' }).click();
   expect(await pose()).toEqual({ offset: [0.7, 0, -0.85], rotation: initial.rotation });
 
-  await page.getByRole('button', { name: 'Desktop tools' }).click();
-  const switchInSidebar = page.getByRole('button', { name: 'Follow me' });
-  await expect(switchInSidebar).toHaveAttribute('aria-pressed', 'true');
+  expect(await read(page, 'followViewer')).toBe(true);
   // Walking still works right after clicking a button.
   const rigPosition = () => page.locator('#rig').evaluate((el) => el.object3D.position.toArray());
   const beforeWalk = await rigPosition();
   await page.keyboard.press('KeyW', { delay: 300 });
   expect(await rigPosition()).not.toEqual(beforeWalk);
-  await switchInSidebar.click();
-  await expect(switchInSidebar).toHaveAttribute('aria-pressed', 'false');
+  await useTool(page, 'follow');
+  expect(await read(page, 'followViewer')).toBe(false);
   const pinned = await pose();
   await moveViewer(-0.2, 0.15, 0.4);
   expect(await pose()).toEqual(pinned);
@@ -387,7 +376,6 @@ test('after turning around, W walks forward and Follow me brings the map into vi
   page,
 }) => {
   const problems = await openMap(page);
-  await page.getByRole('button', { name: 'Desktop tools' }).click();
   await page.getByRole('button', { name: 'Behind' }).click();
   const rigZ = () => page.locator('#rig').evaluate((el) => el.object3D.position.z);
   // Hold the key until the viewer has moved, because the frame rate of test machines varies.
@@ -398,7 +386,7 @@ test('after turning around, W walks forward and Follow me brings the map into vi
   };
   await walkTo(0.1);
 
-  await page.getByRole('button', { name: 'Follow me' }).click();
+  await useTool(page, 'follow');
   const root = () =>
     page.locator('[data-note-id="1"]').evaluate((el) => {
       const { Vector3, MathUtils } = AFRAME.THREE;
@@ -416,6 +404,56 @@ test('after turning around, W walks forward and Follow me brings the map into vi
   const start = await rigZ();
   await walkTo(start + 0.1);
   await expect.poll(async () => (await root()).distance).toBeCloseTo(before.distance);
+  expect(problems).toEqual([]);
+});
+
+test('the mouse drags notes without a connection, the others stay in place', async ({ page }) => {
+  const problems = await openMap(page);
+  await clickSceneEntity(page, '#body-menu-toggle');
+  await clickSceneEntity(page, '#body-menu-panel [data-map-action="new-note"]');
+  await page.getByRole('textbox', { name: 'New note' }).fill('Loose idea');
+  await page.locator('#note-form').getByRole('button', { name: 'Add' }).click();
+  await expect(page.locator('[data-note-id="6"]')).toBeAttached();
+
+  const onScreen = (id) =>
+    page.locator(`[data-note-id="${id}"]`).evaluate((el) => {
+      const { canvas, camera } = document.querySelector('a-scene');
+      const rect = canvas.getBoundingClientRect();
+      const { x, y } = el.object3D.getWorldPosition(new AFRAME.THREE.Vector3()).project(camera);
+      return {
+        x: rect.x + ((x + 1) * rect.width) / 2,
+        y: rect.y + ((1 - y) * rect.height) / 2,
+      };
+    });
+  const yaw = () =>
+    page.locator('#head').evaluate((el) => el.components['look-controls'].yawObject.rotation.y);
+  const drag = async (id, x, y) => {
+    const start = await onScreen(id);
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(start.x + x, start.y + y, { steps: 6 });
+    await page.mouse.up();
+    return start;
+  };
+
+  const before = await graph(page);
+  const heading = await yaw();
+  const start = await drag(6, 60, -80);
+  const end = await onScreen(6);
+  expect(end.x - start.x).toBeCloseTo(60, 0);
+  expect(end.y - start.y).toBeCloseTo(-80, 0);
+  expect(await yaw()).toBe(heading);
+  await screenshot(page, '18-drag-note');
+  const after = await graph(page);
+  expect(after.notes.slice(0, 5)).toEqual(before.notes.slice(0, 5));
+  expect(after.notes[5].position).not.toEqual(before.notes[5].position);
+
+  // Undo puts it back. Dragging a connected note still turns the view.
+  await useTool(page, 'undo');
+  expect(await graph(page)).toEqual(before);
+  await drag(3, -60, 0);
+  expect(await graph(page)).toEqual(before);
+  expect(await yaw()).not.toBe(heading);
   expect(problems).toEqual([]);
 });
 
@@ -543,8 +581,6 @@ test('first visit explains AI, microphone and data, then leads through the demo'
   await step('Select a note');
   await screenshot(page, '14-demo');
   await selectNote(page, 3);
-  await step('Move a note'); // needs a controller
-  await demo.getByRole('button', { name: 'Next' }).click();
   await step('Open the menu');
   await clickSceneEntity(page, '#body-menu-toggle');
   await step('Add your own note');
@@ -563,8 +599,7 @@ test('first visit explains AI, microphone and data, then leads through the demo'
   // The choices are remembered, the introduction does not come back by itself.
   await page.reload();
   await expect(page.locator('[data-note-id]')).toHaveCount(5);
-  await page.getByRole('button', { name: 'Desktop tools' }).click();
-  await expect(page.getByRole('checkbox', { name: 'Enable AI suggestions' })).toBeChecked();
+  expect(await read(page, 'aiEnabled')).toBe(true);
   await expect(intro).toBeHidden();
   await page.getByRole('button', { name: 'Demo & privacy' }).click();
   await expect(ai).toBeChecked();
@@ -647,7 +682,36 @@ test('a headset starts in AR where it can, otherwise in VR', async () => {
   expect(await start(true, () => Promise.reject(new Error('refused')))).toEqual(['AR', 'VR']);
 });
 
-test('in AR the floor disappears and the introduction shows up in the room', async ({ page }) => {
+test('the AR and VR buttons start their mode or explain what is missing', async ({ page }) => {
+  // A device that supports VR but not AR.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'xr', {
+      value: {
+        isSessionSupported: async (mode) => mode === 'immersive-vr',
+        addEventListener() {},
+      },
+    });
+  });
+  await openMap(page);
+  await page.evaluate(() => {
+    const scene = document.querySelector('a-scene');
+    window.started = [];
+    scene.enterAR = async () => window.started.push('AR');
+    scene.enterVR = async () => window.started.push('VR');
+  });
+  const message = page.locator('#xr-message');
+  await page.getByRole('button', { name: 'AR', exact: true }).click();
+  await expect(message).toContainText('such as Quest 3');
+  await expect(page.locator('.a-enter-vr')).toBeHidden();
+  await screenshot(page, '19-ar-vr-buttons');
+  await page.getByRole('button', { name: 'VR', exact: true }).click();
+  await expect(message).toBeHidden();
+  expect(await page.evaluate(() => window.started)).toEqual(['VR']);
+});
+
+test('in AR the floor and the skyline disappear and the introduction shows up in the room', async ({
+  page,
+}) => {
   const problems = await openMap(page);
   const floorVisible = () =>
     page.locator('[hide-on-enter-ar]').evaluateAll((all) => all.map((el) => el.object3D.visible));

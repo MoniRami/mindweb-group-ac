@@ -14,11 +14,11 @@ Core flow
    and voice input are off until Hannah turns them on.
    Evidence: 13-intro.png, in a headset 16-headset-intro.png
 2. Start the demo. It introduces one action at a time and continues as soon as
-   Hannah has done it: look around, walk, select a note, move it, open the
-   menu, add a note and connect it. The instructions describe the controls of
-   a headset. On a screen, the same steps can be followed with mouse and
-   keyboard, except for moving a note, which is skipped with Next. The demo
-   can be ended at any time and opened again later. On a headset with
+   Hannah has done it: look around, walk, select a note, open the menu, add a
+   note and connect it. In a headset she also moves a note. The instructions
+   describe the controls of a headset. On a screen, they can be followed with
+   mouse and keyboard. The demo can be ended at any time and opened again
+   later. On a headset with
    passthrough, such as Quest 3, the demo starts in AR: the map appears in
    Hannah's real room. Other headsets start in VR.
    Evidence: 14-demo.png, in a headset 17-headset-demo.png
@@ -103,10 +103,11 @@ What we changed as a result:
 
 Prototype scope
 Working: introduction with choices, guided demo, text entry, spatial graph, XR
-controller manipulation, connections, undo/redo, colors, priorities,
-suggestion review, following and adjusting the map, and a small body-relative
-shortcut that opens the full menu. Connections that would cross the viewer's
-place are routed around it.
+controller manipulation, dragging unconnected notes with the mouse, buttons for
+AR and VR, connections, undo/redo, colors, priorities, suggestion review,
+following and adjusting the map, and a small body-relative shortcut that opens
+the full menu. Connections that would cross the viewer's place are routed
+around it.
 Depends on the device: voice input uses the speech recognition of the browser.
 Where it is missing, Speak opens the headset's keyboard, which may offer
 dictation. This has not yet been confirmed on a physical headset.

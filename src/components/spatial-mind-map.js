@@ -434,22 +434,12 @@ AFRAME.registerComponent('spatial-mind-map', {
     this.graph.id = 'map-graph';
     this.dom = Object.fromEntries(
       [
-        'ai-enabled',
-        'adjust-map-controls',
-        'color-palette',
-        'desktop-tools-toggle',
-        'map-tools',
         'note-editor',
         'note-text',
         'speak-note',
         'speech-language',
         'speech-status',
-        'selected-note',
         'map-status',
-        'suggestion-intro',
-        'suggestion-result',
-        'suggestion-title',
-        'suggestion-why',
       ].map((id) => [id, document.getElementById(id)]),
     );
 
@@ -473,35 +463,6 @@ AFRAME.registerComponent('spatial-mind-map', {
           options,
         );
       });
-    this.dom['desktop-tools-toggle'].addEventListener(
-      'click',
-      () => this.setDesktopTools(this.dom['map-tools'].hidden),
-      options,
-    );
-    this.dom['ai-enabled'].addEventListener(
-      'change',
-      (event) => this.setAiEnabled(event.currentTarget.checked),
-      options,
-    );
-    palette.forEach(({ name, fill, line }, index) => {
-      const swatch = document.createElement('button');
-      swatch.type = 'button';
-      swatch.dataset.mapAction = `color-${index}`;
-      swatch.title = name;
-      swatch.setAttribute('aria-label', name);
-      swatch.style.background = fill;
-      swatch.style.borderColor = line;
-      this.dom['color-palette'].append(swatch);
-    });
-    const inspector = document.querySelector('.inspector');
-    inspector.addEventListener(
-      'click',
-      (event) => {
-        const action = event.target.closest('[data-map-action]')?.dataset.mapAction;
-        if (action) this.act(action);
-      },
-      options,
-    );
     document.getElementById('note-form').addEventListener(
       'submit',
       (event) => {
@@ -610,48 +571,82 @@ AFRAME.registerComponent('spatial-mind-map', {
     };
     let press = null;
     let hovered;
+
+    // Notes without a connection can be dragged. They stay at the same distance from the screen.
+    const dragPlane = new THREE.Plane();
+    const dragPoint = new THREE.Vector3();
+    const look = document.getElementById('head');
+    const startPress = (event) => {
+      press = { id: event.pointerId, x: event.clientX, y: event.clientY };
+      const target = pick(event);
+      if (!this.canDrag(target)) return;
+      look.setAttribute('look-controls', 'enabled', false); // otherwise the view turns as well
+      this.scene.canvas.setPointerCapture(event.pointerId); // also follow it outside the window
+      const center = target.object3D.getWorldPosition(new THREE.Vector3());
+      const direction = this.scene.camera.getWorldDirection(new THREE.Vector3());
+      dragPlane.setFromNormalAndCoplanarPoint(direction, center);
+      const offset = center.clone().sub(ray.ray.intersectPlane(dragPlane, dragPoint) ?? center);
+      press.drag = { target, offset };
+    };
+    const moved = (event) => Math.hypot(event.clientX - press.x, event.clientY - press.y) > 5;
+    const drag = (event) => {
+      if (!press.drag || press.id !== event.pointerId) return;
+      const { target, offset } = press.drag;
+      if (!this.held) {
+        if (!moved(event)) return;
+        this.hold(target, 'Release the mouse button to place the note.');
+        this.scene.canvas.style.cursor = 'grabbing';
+      }
+      pick(event); // aims the ray
+      if (!ray.ray.intersectPlane(dragPlane, dragPoint)) return;
+      target.object3D.position.copy(this.graph.object3D.worldToLocal(dragPoint.add(offset)));
+    };
+    // Ends a press and returns it, with `dragged` set if it has moved a note.
+    const endPress = () => {
+      const ended = press;
+      press = null;
+      if (!ended?.drag) return ended;
+      look.setAttribute('look-controls', 'enabled', true);
+      ended.dragged = Boolean(this.held);
+      this.release();
+      this.scene.canvas.style.cursor = '';
+      return ended;
+    };
     this.scene.addEventListener(
       'pointermove',
       (event) => {
-        if (press || !this.scene.camera) return;
+        if (!this.scene.camera) return;
+        if (press) {
+          drag(event);
+          return;
+        }
         const hit = canPick(event) ? pick(event) : undefined;
         const target = hit?.classList.contains('interactive') ? hit : undefined;
         if (target === hovered) return;
         hovered?.emit('mouseleave', undefined, false);
         target?.emit('mouseenter', undefined, false);
         hovered = target;
-        this.scene.canvas.style.cursor = target ? 'pointer' : '';
+        const cursor = this.canDrag(target) ? 'grab' : 'pointer';
+        this.scene.canvas.style.cursor = target ? cursor : '';
       },
       options,
     );
     this.scene.addEventListener(
       'pointerdown',
       (event) => {
-        if (canPick(event) && event.button === 0) {
-          press = { id: event.pointerId, x: event.clientX, y: event.clientY };
-        }
+        if (!canPick(event) || event.button !== 0) return;
+        endPress(); // in case the last release happened outside the scene
+        startPress(event);
       },
       options,
     );
-    this.scene.addEventListener(
-      'pointercancel',
-      () => {
-        press = null;
-      },
-      options,
-    );
+    this.scene.addEventListener('pointercancel', endPress, options);
     this.scene.addEventListener(
       'pointerup',
       (event) => {
-        const start = press;
-        press = null;
-        if (
-          !start ||
-          start.id !== event.pointerId ||
-          !canPick(event) ||
-          Math.hypot(event.clientX - start.x, event.clientY - start.y) > 5
-        )
-          return;
+        if (press?.id !== event.pointerId) return;
+        const isClick = canPick(event) && !moved(event);
+        if (endPress().dragged || !isClick) return;
 
         const hit = pick(event);
         if (hit?.dataset.noteId) this.select(Number(hit.dataset.noteId));
@@ -774,18 +769,6 @@ AFRAME.registerComponent('spatial-mind-map', {
       // On a flat screen, a menu parallel to the view looks straight instead of skewed.
       target.rotation.set(0, Math.atan2(-this.bodyForward.x, -this.bodyForward.z), 0);
     }
-  },
-
-  setDesktopTools(open) {
-    if (open) {
-      this.bodyMenuOpen = false;
-      this.adjustMapOpen = false;
-      this.colorsOpen = false;
-    }
-    this.dom['map-tools'].hidden = !open;
-    this.dom['desktop-tools-toggle'].setAttribute('aria-expanded', String(open));
-    if (this.scene.renderer) this.scene.resize();
-    this.updateUi();
   },
 
   updateFollowPosition() {
@@ -1310,36 +1293,12 @@ AFRAME.registerComponent('spatial-mind-map', {
     this.cards.forEach(({ focus }, id) => {
       focus.visible = id === this.selected;
     });
-    const dom = this.dom;
-    dom['selected-note'].textContent = selected.priority ? `★ ${selected.title}` : selected.title;
-    dom['ai-enabled'].checked = this.aiEnabled;
-    dom['map-status'].textContent = this.status;
-    dom['suggestion-intro'].hidden = !this.aiEnabled || Boolean(this.suggestion);
-    dom['suggestion-result'].hidden = !this.suggestion;
-    dom['suggestion-title'].textContent = this.suggestion?.title ?? '';
-    dom['suggestion-why'].textContent = this.suggestion?.why ?? '';
-    dom['suggestion-why'].hidden = !this.suggestion?.explained;
-    const button = (action) => document.querySelector(`.inspector [data-map-action="${action}"]`);
-    button('connect').textContent = this.connecting ? 'Cancel link' : 'Connect';
-    button('undo').disabled = !this.past.length;
-    button('redo').disabled = !this.future.length;
-    button('follow').setAttribute('aria-pressed', String(this.followViewer));
-    button('adjust-map').setAttribute('aria-expanded', String(this.adjustMapOpen));
-    dom['adjust-map-controls'].hidden = !this.adjustMapOpen;
-    button('color').setAttribute('aria-expanded', String(this.colorsOpen));
-    dom['color-palette'].hidden = !this.colorsOpen;
-    colors.forEach((fill, index) =>
-      button(`color-${index}`).setAttribute('aria-pressed', String(fill === selected.color)),
-    );
-    button('priority').setAttribute('aria-pressed', String(Boolean(selected.priority)));
-    button('suggest').hidden = !this.aiEnabled;
-    button('suggest').textContent = this.suggestion ? 'Close ideas' : 'Suggest an idea';
-    button('why').setAttribute('aria-expanded', String(Boolean(this.suggestion?.explained)));
+    this.dom['map-status'].textContent = this.status;
 
-    const showBodyTools =
-      inHeadset(this.scene) || (dom['map-tools'].hidden && !dom['note-editor'].open);
+    const showBodyTools = inHeadset(this.scene) || !this.dom['note-editor'].open;
     const showPanel = showBodyTools && this.bodyMenuOpen;
     const showBadge = showBodyTools && !this.bodyMenuOpen;
+    this.menuBadge.update({ label: this.connecting ? 'Pick a note' : 'Menu +' });
     this.menuBadge.el.setAttribute('visible', showBadge);
     this.menuBadge.el.classList.toggle('interactive', showBadge);
     this.menuPanel.setAttribute('visible', showPanel);
@@ -1393,23 +1352,36 @@ AFRAME.registerComponent('spatial-mind-map', {
     if (this.held) return;
     const target = hand.components.raycaster?.intersectedEls.find((el) => el.dataset.noteId);
     if (!target) return;
-    const id = Number(target.dataset.noteId);
-    const note = this.map.notes.find((item) => item.id === id);
     hand.object3D.updateWorldMatrix(true, false);
     target.object3D.updateWorldMatrix(true, false);
     const offset = hand.object3D.matrixWorld.clone().invert().multiply(target.object3D.matrixWorld);
-    this.held = { hand, target, note, offset, transform: new THREE.Matrix4() };
+    this.hold(target, 'Release Grip to place the note.', {
+      hand,
+      offset,
+      transform: new THREE.Matrix4(),
+    });
+  },
+
+  // With the mouse only notes without a connection can be moved, so branches keep their layout.
+  canDrag(target) {
+    const id = Number(target?.dataset.noteId);
+    return Boolean(id) && !this.map.links.some((link) => link.includes(id));
+  },
+
+  hold(target, status, grip) {
+    const id = Number(target.dataset.noteId);
+    this.held = { target, note: this.map.notes.find((item) => item.id === id), ...grip };
     this.selected = id;
     this.suggestion = null;
     this.connecting = false;
-    this.status = 'Release Grip to place the note.';
+    this.status = status;
     this.updateUi();
   },
 
   tick() {
     this.updateBodyMenuPose();
     this.updateFollowPosition();
-    if (!this.held) return;
+    if (!this.held?.hand) return; // a note held with the mouse is moved by bindPointer
     const { hand, target, note, offset, transform } = this.held;
     const graph = this.graph.object3D;
     const object = target.object3D;

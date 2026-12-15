@@ -78,7 +78,7 @@ function observe() {
     position: scene.camera.getWorldPosition(new Vector3()).setY(0),
     walking: rig.components['keyboard-move'].keys.size > 0,
     selected: map().selected,
-    menuOpen: map().bodyMenuOpen || !document.getElementById('map-tools').hidden,
+    menuOpen: map().bodyMenuOpen,
     layout: JSON.stringify(notes.map(({ id, position }) => [id, position])),
     notes: notes.length,
     links: links.length,
@@ -86,7 +86,7 @@ function observe() {
 }
 
 // MindWeb is made for a headset, so the demo describes the headset's controls everywhere. On a
-// screen, the same steps also react to mouse and keyboard, and Next skips a step.
+// screen, the same steps also react to mouse and keyboard, except for those marked headsetOnly.
 const steps = [
   {
     title: 'Look around',
@@ -113,6 +113,7 @@ const steps = [
   },
   {
     title: 'Move a note',
+    headsetOnly: true, // needs a controller
     text: 'Point at a note and hold the grip button at the side. Move your hand, then let go.',
     done: (now, start) => now.notes === start.notes && now.layout !== start.layout,
   },
@@ -140,11 +141,12 @@ const steps = [
 let current = -1;
 let start;
 let timer;
+const available = () => steps.filter(({ headsetOnly }) => !headsetOnly || inHeadset(scene));
 
 function showStep(index) {
   clearTimeout(timer);
   current = index;
-  const step = steps[index];
+  const step = available()[index];
   card.hidden = !step || inHeadset(scene);
   document.querySelector('.controls-hint').hidden = Boolean(step); // it names keys
   guide().hide();
@@ -159,7 +161,7 @@ function showStep(index) {
 }
 
 function drawStep(step, done = false) {
-  const count = steps.length;
+  const count = available().length;
   const isLast = current === count - 1;
   const progress = `Demo · ${current + 1} of ${count}`;
   const title = done ? `✓ ${step.title}` : step.title;
@@ -184,7 +186,7 @@ function drawStep(step, done = false) {
 }
 
 function watch() {
-  const step = steps[current];
+  const step = available()[current];
   if (!step.done(observe(), start)) {
     timer = setTimeout(watch, 150);
     return;

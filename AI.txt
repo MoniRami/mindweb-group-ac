@@ -96,9 +96,13 @@ Code and content generated or substantially modified by Claude Code
 - src/components/spatial-mind-map.js: layout to the left and right, visual
   design after the group's image, ten colors and the color palette, menu with
   icons and groups, Follow me, Bring here, matching the viewer's eye level,
-  skipping suggestions, voice and keyboard input.
+  skipping suggestions, voice and keyboard input, dragging unconnected notes
+  with the mouse.
 - src/intro.js and src/components/guide-panel.js: notice on AI suggestions,
   microphone and data, and the demo on the page and in a headset.
+- src/xr-mode.js: the AR and VR buttons.
+- src/components/skyline.js: the ground and the city in the background, which
+  the group asked for.
 - src/components/keyboard-move.js: walking in the viewing direction.
 - src/utils/menu-button.js: menu tiles, including the drawn icons.
 - src/utils/ai-ideas.js: matching by topic and 258 of the 266 suggestions. The
@@ -141,9 +145,12 @@ The work proceeded in small steps: request, change, automated check, feedback.
   that the prototype is used with a headset. Claude Code searched the web for
   the abilities of the Quest browser, read Meta's guide to the keyboard in
   WebXR and added versions that work inside the scene.
+- The group asked for a city in the background, AR and VR buttons, dragging of
+  unconnected notes and a start in AR, and decided to remove the sidebar with
+  desktop tools from part 1, because the menu in the scene offers the same.
 
 Verification by Claude Code
-All 18 automated tests passed after the last change to the code. Headset state, keyboard and speech recognition are
+All 20 automated tests passed after the last change to the code. Headset state, keyboard and speech recognition are
 simulated in these tests. Nothing was tested on a physical headset.
 
 

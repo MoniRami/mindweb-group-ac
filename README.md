@@ -19,16 +19,16 @@ Open the printed `https://localhost:5173` URL and accept the certificate warning
 
 ## Use it
 
-On the first visit, MindWeb explains AI suggestions, the microphone and your data, and offers a short demo. Open both again with **Demo & privacy**, or with **?** in the menu inside the scene. The demo describes the controls of a headset. On a desktop, use the matching controls below and skip **Move a note** with **Next**.
+On the first visit, MindWeb explains AI suggestions, the microphone and your data, and offers a short demo. Open both again with **Demo & privacy**, or with **?** in the menu inside the scene. The demo describes the controls of a headset. On a desktop, use the matching controls below.
 
-| Action              | Desktop                         | Headset                                   |
-| ------------------- | ------------------------------- | ----------------------------------------- |
-| Look around         | Drag with the mouse             | Turn your head or body                    |
-| Walk                | WASD or arrow keys              | Left thumbstick, or take a step           |
-| Select and click    | Click                           | Point and pull the trigger                |
-| Move a note         | –                               | Hold grip while pointing at the note      |
-| Open the tools      | **Menu +** or **Desktop tools** | **Menu +**, slightly down and to the left |
-| Write or say a note | **New note** or **Speak**       | **New note** or **Speak**                 |
+| Action              | Desktop                               | Headset                                   |
+| ------------------- | ------------------------------------- | ----------------------------------------- |
+| Look around         | Drag with the mouse                   | Turn your head or body                    |
+| Walk                | WASD or arrow keys                    | Left thumbstick, or take a step           |
+| Select and click    | Click                                 | Point and pull the trigger                |
+| Move a note         | Drag a note that is not connected yet | Hold grip while pointing at the note      |
+| Open the tools      | **Menu +**                            | **Menu +**, slightly down and to the left |
+| Write or say a note | **New note** or **Speak**             | **New note** or **Speak**                 |
 
 Other tools in the menu:
 
@@ -50,7 +50,7 @@ Other tools in the menu:
 2. **USB:** enable developer mode on the Quest, install `adb`, plug in, run `npm run quest:usb`, then open `https://localhost:5173` on the Quest.
 3. **Same Wi-Fi:** `npm run dev`, open the printed `https://<laptop-ip>:5173` in Quest Browser, then _Advanced → Proceed_. University Wi-Fi often blocks this. If the server runs in WSL, the printed address is usually not reachable from other devices. Run it in Windows instead.
 
-Choose **Start demo** to begin directly in AR with your real room around the map, or in VR if the headset has no passthrough AR. You can also use the **VR** or **AR** button at the bottom right. The AR button only appears on devices with passthrough AR, such as Quest 3 and 3S.
+Choose **Start demo** to begin directly in AR with your real room around the map, or in VR if the headset has no passthrough AR. You can also start either mode with the **AR** and **VR** buttons at the top. AR needs a headset with passthrough, such as Quest 3 and 3S. To switch, leave the current mode and choose the other one.
 
 ## URL parameters
 
@@ -84,13 +84,15 @@ Group AC designed and wrote the first version without AI tools, based on the 3D 
 ```
 index.html              landing page
 first-version/          our first version, with its entry point src/first-version.js
-mindweb/index.html      the map: scene, desktop tools, introduction and demo
+mindweb/index.html      the map: scene, introduction and demo
 src/mindweb.js          entry point: imports A-Frame, then the components
 src/mindweb.css         styles of the page around the scene
 src/intro.js            introduction and demo, on the page and in a headset
+src/xr-mode.js          the AR and VR buttons
 src/components/
   spatial-mind-map.js   notes, links, layout and the menu in the scene
   guide-panel.js        text panel for the introduction and demo in a headset
+  skyline.js            ground and city in the background, hidden in AR
   keyboard-move.js      walking with WASD, thumbstick-move.js for controllers
 src/utils/
   ai-ideas.js           the collection of suggestions

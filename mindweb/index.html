@@ -20,16 +20,13 @@
         <span aria-hidden="true">/</span>
         Startup map
       </p>
+      <div class="xr-modes" role="group" aria-label="View in a headset">
+        <button id="enter-ar" type="button" title="See the map in your real room">AR</button>
+        <button id="enter-vr" type="button" title="See the map in a virtual city">VR</button>
+      </div>
       <button id="open-intro" type="button">Demo &amp; privacy</button>
-      <button
-        id="desktop-tools-toggle"
-        type="button"
-        aria-controls="map-tools"
-        aria-expanded="false"
-      >
-        Desktop tools
-      </button>
     </header>
+    <p id="xr-message" role="status" hidden></p>
     <main class="workspace">
       <section class="viewport" aria-label="Interactive spatial mind map">
         <div class="workspace-title">
@@ -44,7 +41,6 @@
         </div>
         <a-scene
           embedded
-          xr-buttons
           input-mode
           background="color: #fbf5f2"
           loading-screen="backgroundColor: #fbf5f2; dotsColor: #783e65"
@@ -62,13 +58,7 @@
               raycaster="objects: .interactive"
             ></a-entity>
           </a-entity>
-          <a-plane
-            hide-on-enter-ar
-            rotation="-90 0 0"
-            width="80"
-            height="80"
-            material="shader: flat; color: #f2e6e5"
-          ></a-plane>
+          <a-entity skyline hide-on-enter-ar></a-entity>
           <a-ring
             hide-on-enter-ar
             position="0 0.006 0"
@@ -90,6 +80,8 @@
             <button type="button" data-demo="end">End demo</button>
           </div>
         </section>
+        <!-- For screen readers, because the menu is drawn inside the 3D scene. -->
+        <p id="map-status" class="visually-hidden" role="status"></p>
         <p class="controls-hint">
           <span>
             <kbd>W</kbd>
@@ -99,105 +91,10 @@
             Move
           </span>
           <span>Drag to look</span>
+          <span>Drag an unconnected note to move it</span>
           <span>Click Menu + to open tools</span>
         </p>
       </section>
-
-      <aside id="map-tools" class="inspector" aria-label="Mind map tools" hidden>
-        <div class="section-title inspector-heading">
-          <h2>Map tools</h2>
-          <button type="button" data-map-action="follow" aria-pressed="false">Follow me</button>
-          <button
-            type="button"
-            data-map-action="adjust-map"
-            aria-expanded="false"
-            aria-controls="adjust-map-controls"
-          >
-            Adjust
-          </button>
-        </div>
-        <section id="adjust-map-controls" aria-labelledby="adjust-map-heading" hidden>
-          <h2 id="adjust-map-heading">Adjust map</h2>
-          <div class="actions">
-            <button type="button" data-map-action="map-smaller">Smaller</button>
-            <button type="button" data-map-action="map-larger">Larger</button>
-            <button type="button" data-map-action="map-lower">Lower</button>
-            <button type="button" data-map-action="map-higher">Higher</button>
-            <button type="button" data-map-action="map-turn-left">Turn left</button>
-            <button type="button" data-map-action="map-turn-right">Turn right</button>
-            <button type="button" data-map-action="map-center">Center here</button>
-          </div>
-        </section>
-        <section>
-          <p class="eyebrow">Selected note</p>
-          <h2 id="selected-note">Startup</h2>
-          <p id="map-status" class="map-status" role="status">Select a note to work with it.</p>
-          <div class="actions">
-            <button type="button" class="primary" data-map-action="connect">Connect</button>
-            <button type="button" data-map-action="undo" disabled>Undo</button>
-            <button type="button" data-map-action="redo" disabled>Redo</button>
-          </div>
-          <div class="actions note-style" aria-label="Style the selected note">
-            <button
-              type="button"
-              data-map-action="color"
-              aria-expanded="false"
-              aria-controls="color-palette"
-            >
-              Change color
-            </button>
-            <button type="button" data-map-action="priority" aria-pressed="false">Priority</button>
-          </div>
-          <div id="color-palette" role="group" aria-label="Note color" hidden></div>
-        </section>
-
-        <div class="actions">
-          <button type="button" data-map-action="new-note">New note</button>
-        </div>
-
-        <section class="suggestions" aria-labelledby="suggestions-heading">
-          <div class="section-title">
-            <h2 id="suggestions-heading">AI suggestions</h2>
-          </div>
-          <label class="ai-setting">
-            <input id="ai-enabled" type="checkbox" aria-describedby="ai-privacy" />
-            Enable AI suggestions
-          </label>
-          <p id="ai-privacy">
-            Ideas generated with AI, matched to your note. Your notes stay in this tab.
-          </p>
-          <p id="suggestion-intro" hidden>Explore an idea for the selected note.</p>
-          <button type="button" data-map-action="suggest" hidden>Suggest an idea</button>
-          <div id="suggestion-result" hidden>
-            <strong id="suggestion-title"></strong>
-            <p id="suggestion-why" hidden></p>
-            <div class="actions">
-              <button type="button" class="primary" data-map-action="accept">Add</button>
-              <button type="button" data-map-action="skip">Skip</button>
-              <button
-                type="button"
-                data-map-action="why"
-                aria-controls="suggestion-why"
-                aria-expanded="false"
-              >
-                Why?
-              </button>
-            </div>
-          </div>
-        </section>
-        <details>
-          <summary>How to use the map</summary>
-          <p>
-            Add a note. With it selected, choose Connect and select the note it belongs with. Use
-            Undo or Redo to revise.
-          </p>
-          <p>
-            In VR or AR, look slightly down and left for Menu +. Use − to fold the menu back and ?
-            for the demo and privacy choices. Hold Grip while pointing at a note to move or rotate
-            it. New note opens the keyboard of your headset, close it to add the note.
-          </p>
-        </details>
-      </aside>
     </main>
     <dialog id="note-editor" class="note-editor" aria-labelledby="note-editor-title">
       <form id="note-form">
