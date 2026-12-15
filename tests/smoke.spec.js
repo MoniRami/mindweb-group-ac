@@ -509,6 +509,48 @@ test('existing notes can be edited from the menu, by double click and in a heads
   expect(problems).toEqual([]);
 });
 
+test('notes can be deleted and brought back, except for the one in the center', async ({
+  page,
+}) => {
+  const problems = await openMap(page);
+  const original = await graph(page);
+  const ids = async () => (await graph(page)).notes.map(({ id }) => id);
+  const addNote = async (title) => {
+    await useTool(page, 'new-note');
+    await page.getByRole('textbox', { name: 'New note' }).fill(title);
+    await page.locator('#note-form').getByRole('button', { name: 'Add' }).click();
+  };
+
+  await useTool(page, 'delete'); // the center is selected at the start
+  expect(await graph(page)).toEqual(original);
+  await useTool(page, 'toggle-body-menu');
+
+  await selectNote(page, 3);
+  await useTool(page, 'delete');
+  expect(await ids()).toEqual([1, 2, 4, 5]);
+  expect((await graph(page)).links.flat()).not.toContain(3);
+  await expect(page.locator('[data-note-id]')).toHaveCount(4);
+  await expect(page.locator('#map-status')).toHaveText('Note deleted. Undo brings it back.');
+  await screenshot(page, '21-delete-note');
+  await addNote('After deleting');
+  expect((await graph(page)).notes.at(-1).color).toBeTruthy();
+  await useTool(page, 'undo');
+  await useTool(page, 'undo');
+  expect(await graph(page)).toEqual(original);
+
+  // A note attached to a deleted one stays on the map.
+  await addNote('Attached');
+  const attached = (await ids()).at(-1);
+  await useTool(page, 'connect');
+  await selectNote(page, 5);
+  await useTool(page, 'toggle-body-menu');
+  await useTool(page, 'toggle-body-menu');
+  await selectNote(page, 5);
+  await useTool(page, 'delete');
+  expect(await ids()).toEqual([1, 2, 3, 4, attached]);
+  expect(problems).toEqual([]);
+});
+
 test('Adjust moves the whole map without changing its notes or connections', async ({ page }) => {
   const problems = await openMap(page);
   const original = await graph(page);

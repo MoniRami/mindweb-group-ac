@@ -46,6 +46,7 @@ const bearing = ([x, , z]) => Math.atan2(x, -z);
 const degrees = THREE.MathUtils.degToRad;
 const branchPosition = (side, height) => ringPosition(side * degrees(branchAngle), height);
 
+const rootId = 1; // the note in the center
 const initialMap = {
   notes: [
     { id: 1, title: 'Startup', position: ringPosition(0, 0), color: colors[4] },
@@ -350,21 +351,22 @@ const menuPages = {
     bottom: -0.42,
     buttons: [
       ...tileRow(0.06, 7, [
-        ['new-note', 'New note'],
-        ['speak', 'Speak'],
         ['edit', 'Edit'],
         ['connect', 'Connect'],
         ['color', 'Color'],
         ['priority', 'Priority'],
+        ['delete', 'Delete'],
         ['suggest', 'Suggest'],
+        ['ai-setting', 'AI ideas'],
       ]),
-      ...tileRow(-0.27, 6, [
+      ...tileRow(-0.27, 7, [
+        ['new-note', 'New note'],
+        ['speak', 'Speak'],
         ['undo', 'Undo'],
         ['redo', 'Redo'],
         ['follow', 'Follow me'],
         ['bring-here', 'Bring here'],
         ['adjust-map', 'Adjust'],
-        ['ai-setting', 'AI ideas'],
       ]),
     ],
   },
@@ -984,7 +986,7 @@ AFRAME.registerComponent('spatial-mind-map', {
     if (this.held) return;
     this.save();
     const id = this.nextId++;
-    const index = this.map.notes.length - initialMap.notes.length;
+    const index = id - initialMap.notes.length - 1;
     const parent = this.map.notes.find((note) => note.id === from);
     const mapRotation = this.graph.object3D.getWorldQuaternion(new THREE.Quaternion());
     const localHeading = this.bodyForward.clone().applyQuaternion(mapRotation.invert());
@@ -1019,6 +1021,27 @@ AFRAME.registerComponent('spatial-mind-map', {
       this.drawGraph();
     }
     this.updateUi();
+  },
+
+  // Removes one note with its connections. Notes that were attached to it stay as loose notes.
+  deleteNote(id) {
+    if (id === rootId) {
+      this.status = 'The note in the center cannot be deleted.';
+      return;
+    }
+    this.save();
+    const { notes, links } = this.map;
+    const [, parent] = pathToRoot(
+      this.map,
+      notes.find((note) => note.id === id),
+    );
+    this.map.notes = notes.filter((note) => note.id !== id);
+    this.map.links = links.filter((link) => !link.includes(id));
+    this.selected = parent?.id ?? rootId;
+    this.connecting = false;
+    this.suggestion = null;
+    this.status = 'Note deleted. Undo brings it back.';
+    this.drawGraph();
   },
 
   save() {
@@ -1307,6 +1330,9 @@ AFRAME.registerComponent('spatial-mind-map', {
         if (inHeadset(this.scene)) this.matchEyeLevel();
         this.status = 'The map is in front of you.';
         break;
+      case 'delete':
+        this.deleteNote(this.selected);
+        break;
       case 'undo':
         this.restore(this.past, this.future, 'Last change undone.');
         break;
@@ -1397,6 +1423,7 @@ AFRAME.registerComponent('spatial-mind-map', {
         visible &&
         (action !== 'undo' || this.past.length > 0) &&
         (action !== 'redo' || this.future.length > 0) &&
+        (action !== 'delete' || this.selected !== rootId) &&
         (action !== 'suggest' || this.aiEnabled);
       el.setAttribute('visible', visible);
       el.classList.toggle('interactive', enabled);

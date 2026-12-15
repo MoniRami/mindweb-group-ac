@@ -97,7 +97,7 @@ Code and content generated or substantially modified by Claude Code
   design after the group's image, ten colors and the color palette, menu with
   icons and groups, Follow me, Bring here, matching the viewer's eye level,
   skipping suggestions, voice and keyboard input, dragging unconnected notes
-  with the mouse, editing the text of notes.
+  with the mouse, editing and deleting notes.
 - src/intro.js and src/components/guide-panel.js: notice on AI suggestions,
   microphone and data, and the demo on the page and in a headset.
 - src/xr-mode.js: the AR and VR buttons.
@@ -149,10 +149,10 @@ The work proceeded in small steps: request, change, automated check, feedback.
   unconnected notes and a start in AR, and decided to remove the sidebar with
   desktop tools from part 1, because the menu in the scene offers the same.
 - The group noticed that notes could not be changed afterwards and asked for a
-  way to edit them.
+  way to edit and delete them.
 
 Verification by Claude Code
-All 21 automated tests passed after the last change to the code. Headset
+All 22 automated tests passed after the last change to the code. Headset
 state, keyboard and speech recognition are simulated in these tests. Nothing
 was tested on a physical headset.
 

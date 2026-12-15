@@ -32,6 +32,7 @@ On the first visit, MindWeb explains AI suggestions, the microphone and your dat
 | Open the tools      | **Menu +**                            | **Menu +**, slightly down and to the left |
 | Write or say a note | **New note** or **Speak**             | **New note** or **Speak**                 |
 | Change a note       | Double click, or **Edit**             | **Edit**                                  |
+| Delete a note       | **Delete**, **Undo** brings it back   | **Delete**                                |
 
 Other tools in the menu:
 
@@ -107,4 +108,4 @@ tests/                  Playwright tests
 ABGABE.txt              core flow, criteria and evidence for the submission
 ```
 
-Some components in `src/components/`, such as `hint-card.js`, come from the course example and are only used by the first version. `docs/EXERCISES.md` belongs to the course example.
+Some components in `src/components/`, such as `hint-card.js`, come from the course example and are only used by the first version.
