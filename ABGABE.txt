@@ -105,12 +105,12 @@ What caused problems:
 What we changed as a result:
 
 Prototype scope
-Working: introduction with choices, guided demo, text entry, spatial graph, XR
-controller manipulation, dragging unconnected notes with the mouse, buttons for
-AR and VR, connections, undo/redo, colors, priorities, suggestion review,
-following and adjusting the map, and a small body-relative shortcut that opens
-the full menu. Connections that would cross the viewer's place are routed
-around it.
+Working: introduction with choices, guided demo, text entry, editing notes,
+spatial graph, XR controller manipulation, dragging unconnected notes with the
+mouse, buttons for AR and VR, connections, undo/redo, colors, priorities,
+suggestion review, following and adjusting the map, and a small body-relative
+shortcut that opens the full menu. Connections that would cross the viewer's
+place are routed around it.
 Depends on the device: voice input uses the speech recognition of the browser.
 Where it is missing, Speak opens the headset's keyboard, which may offer
 dictation. This has not yet been confirmed on a physical headset.

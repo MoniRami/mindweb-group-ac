@@ -457,6 +457,58 @@ test('the mouse drags notes without a connection, the others stay in place', asy
   expect(problems).toEqual([]);
 });
 
+test('existing notes can be edited from the menu, by double click and in a headset', async ({
+  page,
+}) => {
+  const problems = await openMap(page);
+  const original = await graph(page);
+  const title = async (id) => (await graph(page)).notes.find((note) => note.id === id).title;
+  const input = page.getByRole('textbox', { name: 'Edit note' });
+
+  await selectNote(page, 3);
+  await useTool(page, 'edit');
+  await expect(input).toHaveValue('Marketing');
+  await screenshot(page, '20-edit-note');
+  await input.fill('Campus marketing');
+  await page.getByRole('button', { name: 'Save' }).click();
+  expect(await title(3)).toBe('Campus marketing');
+  expect((await graph(page)).links).toEqual(original.links);
+  await useTool(page, 'undo');
+  expect(await graph(page)).toEqual(original);
+  await useTool(page, 'toggle-body-menu');
+
+  // A double click works as well, also on the note in the center. Cancel changes nothing.
+  const center = await page.locator('[data-note-id="1"]').evaluate((el) => {
+    const { canvas, camera } = document.querySelector('a-scene');
+    const rect = canvas.getBoundingClientRect();
+    const { x, y } = el.object3D.getWorldPosition(new AFRAME.THREE.Vector3()).project(camera);
+    return [rect.x + ((x + 1) * rect.width) / 2, rect.y + ((1 - y) * rect.height) / 2];
+  });
+  await page.mouse.dblclick(...center);
+  await expect(input).toHaveValue('Startup');
+  await input.fill('Something else');
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  expect(await title(1)).toBe('Startup');
+  await useTool(page, 'new-note');
+  await expect(page.getByRole('textbox', { name: 'New note' })).toHaveValue('');
+  await page.getByRole('button', { name: 'Cancel' }).click();
+
+  // Simulated headset: the keyboard starts with the current text.
+  await selectNote(page, 5);
+  await page.evaluate(() => {
+    const scene = document.querySelector('a-scene');
+    scene.xrSession = { isSystemKeyboardSupported: true, addEventListener() {} };
+    scene.addState('vr-mode');
+    document.getElementById('mind-map').components['spatial-mind-map'].act('edit');
+  });
+  await page.keyboard.press('End');
+  await page.keyboard.type(' plan');
+  await page.evaluate(() => document.activeElement.blur()); // closing the keyboard
+  expect(await title(5)).toBe('Finances plan');
+  expect((await graph(page)).notes).toHaveLength(5);
+  expect(problems).toEqual([]);
+});
+
 test('Adjust moves the whole map without changing its notes or connections', async ({ page }) => {
   const problems = await openMap(page);
   const original = await graph(page);

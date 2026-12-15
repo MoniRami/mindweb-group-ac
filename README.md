@@ -31,6 +31,7 @@ On the first visit, MindWeb explains AI suggestions, the microphone and your dat
 | Move a note         | Drag a note that is not connected yet | Hold grip while pointing at the note      |
 | Open the tools      | **Menu +**                            | **Menu +**, slightly down and to the left |
 | Write or say a note | **New note** or **Speak**             | **New note** or **Speak**                 |
+| Change a note       | Double click, or **Edit**             | **Edit**                                  |
 
 Other tools in the menu:
 

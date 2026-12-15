@@ -22,15 +22,16 @@ export async function enterHeadset(scene, supportsAR = AFRAME.utils.device.check
 export const hasKeyboard = (scene) => Boolean(scene.xrSession?.isSystemKeyboardSupported);
 
 /**
- * Open the headset's keyboard. Calls onText(text) while the viewer writes and onDone(text) once
+ * Open the headset's keyboard. The text starts with `initial`. Calls onText(text) while the viewer writes and onDone(text) once
  * the keyboard is closed. Returns a function that closes it without calling onDone.
  */
-export function askForText({ onText, onDone }) {
+export function askForText({ initial = '', onText, onDone }) {
   // The keyboard belongs to a text field in the page. The field stays invisible but inside the
   // window, because the page would scroll to it otherwise.
   const field = document.createElement('input');
   field.type = 'text';
-  field.setAttribute('aria-label', 'New note');
+  field.value = initial;
+  field.setAttribute('aria-label', 'Text of the note');
   field.style.cssText =
     'position:fixed;top:50%;left:50%;width:1px;opacity:0;border:0;padding:0;pointer-events:none';
   document.body.append(field);

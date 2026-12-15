@@ -334,7 +334,7 @@ function isUnderNote({ width, height }, { x, y }) {
 }
 
 // Menu pages: [action, label, x, y]. All sizes are in menu units.
-const menuWidth = 1.5; // of the content, the panel is a little wider
+const menuWidth = 1.72; // of the content, the panel is a little wider
 const column = (index, count) => (index - (count - 1) / 2) * (menuWidth / count);
 const tileRow = (y, count, tiles) =>
   tiles.map(([action, label], index) => [
@@ -349,9 +349,10 @@ const menuPages = {
     title: 'Map tools',
     bottom: -0.42,
     buttons: [
-      ...tileRow(0.06, 6, [
+      ...tileRow(0.06, 7, [
         ['new-note', 'New note'],
         ['speak', 'Speak'],
+        ['edit', 'Edit'],
         ['connect', 'Connect'],
         ['color', 'Color'],
         ['priority', 'Priority'],
@@ -401,10 +402,10 @@ const suggestionBottom = -0.78;
 const explanationBottom = -0.87; // the explanation opens below the buttons, so they stay in place
 // Buttons without an icon: [action, label, x, y, page]
 const textButtons = [
-  ['accept', 'Add', -0.51, -0.67, 'main'],
+  ['accept', 'Add', column(0, 3), -0.67, 'main'],
   ['skip', 'Skip', 0, -0.67, 'main'],
-  ['why', 'Why?', 0.51, -0.67, 'main'],
-  ['finish-color', 'Done', 0.51, -0.32, 'color'],
+  ['why', 'Why?', column(2, 3), -0.67, 'main'],
+  ['finish-color', 'Done', column(2, 3), -0.32, 'color'],
 ];
 
 AFRAME.registerComponent('spatial-mind-map', {
@@ -435,7 +436,9 @@ AFRAME.registerComponent('spatial-mind-map', {
     this.dom = Object.fromEntries(
       [
         'note-editor',
+        'note-editor-title',
         'note-text',
+        'save-note',
         'speak-note',
         'speech-language',
         'speech-status',
@@ -470,9 +473,10 @@ AFRAME.registerComponent('spatial-mind-map', {
         const input = event.currentTarget.elements.title;
         const title = input.value.trim();
         if (!title) return;
+        const { editing } = this;
         this.dom['note-editor'].close();
-        this.addNote(title);
-        event.currentTarget.reset();
+        if (editing) this.renameNote(editing, title);
+        else this.addNote(title);
       },
       options,
     );
@@ -571,6 +575,7 @@ AFRAME.registerComponent('spatial-mind-map', {
     };
     let press = null;
     let hovered;
+    let lastClick = {}; // to notice a double click on a note
 
     // Notes without a connection can be dragged. They stay at the same distance from the screen.
     const dragPlane = new THREE.Plane();
@@ -649,7 +654,12 @@ AFRAME.registerComponent('spatial-mind-map', {
         if (endPress().dragged || !isClick) return;
 
         const hit = pick(event);
-        if (hit?.dataset.noteId) this.select(Number(hit.dataset.noteId));
+        const id = Number(hit?.dataset.noteId);
+        const isDouble =
+          Boolean(id) && id === lastClick.id && event.timeStamp - lastClick.time < 400;
+        lastClick = id && !isDouble && !this.connecting ? { id, time: event.timeStamp } : {};
+        if (isDouble) this.openNoteEditor(id);
+        else if (id) this.select(id);
         if (hit?.dataset.mapAction && hit.classList.contains('interactive')) {
           this.act(hit.dataset.mapAction);
         }
@@ -706,15 +716,20 @@ AFRAME.registerComponent('spatial-mind-map', {
       }
     }
     for (const [action, label, x, y, page] of textButtons) {
-      register(page, action, [x, y], { width: 0.478, height: 0.115, radius: 0.0575, label });
+      register(page, action, [x, y], {
+        width: menuWidth / 3 - 0.022,
+        height: 0.115,
+        radius: 0.0575,
+        label,
+      });
     }
-    register(undefined, 'open-intro', [0.55, 0.36], {
+    register(undefined, 'open-intro', [menuWidth / 2 - 0.2, 0.36], {
       width: 0.12,
       height: 0.12,
       radius: 0.06,
       icon: 'open-intro',
     });
-    register(undefined, 'toggle-body-menu', [0.69, 0.36], {
+    register(undefined, 'toggle-body-menu', [menuWidth / 2 - 0.06, 0.36], {
       width: 0.12,
       height: 0.12,
       radius: 0.06,
@@ -991,6 +1006,21 @@ AFRAME.registerComponent('spatial-mind-map', {
     this.updateUi();
   },
 
+  renameNote(id, title) {
+    const note = this.map.notes.find((item) => item.id === id);
+    if (!note || !title || title === note.title) {
+      this.status = 'Note not changed.';
+    } else {
+      this.save();
+      note.title = title;
+      this.selected = id;
+      this.suggestion = null; // it belonged to the previous text
+      this.status = 'Note changed.';
+      this.drawGraph();
+    }
+    this.updateUi();
+  },
+
   save() {
     this.past.push(structuredClone(this.map));
     this.future = [];
@@ -1016,10 +1046,17 @@ AFRAME.registerComponent('spatial-mind-map', {
     this.updateUi();
   },
 
-  openNoteEditor() {
+  // Write a new note or, with the id of a note, change its text.
+  openNoteEditor(id) {
     this.bodyMenuOpen = false;
+    this.editing = id;
+    const title = id ? this.map.notes.find((note) => note.id === id).title : '';
+    this.dom['note-editor-title'].textContent = id ? 'Edit note' : 'New note';
+    this.dom['save-note'].textContent = id ? 'Save' : 'Add';
+    this.dom['note-text'].value = title;
     this.dom['speech-status'].textContent = '';
     if (!this.dom['note-editor'].open) this.dom['note-editor'].showModal();
+    this.dom['note-text'].select();
     this.updateUi();
   },
 
@@ -1067,7 +1104,7 @@ AFRAME.registerComponent('spatial-mind-map', {
           failure ??
           (text.trim().length > 32
             ? 'Shortened to fit on the note.'
-            : 'Check the text, then add it.');
+            : `Check the text, then ${this.editing ? 'save' : 'add'} it.`);
         input.focus();
       },
     });
@@ -1079,6 +1116,31 @@ AFRAME.registerComponent('spatial-mind-map', {
     if (text) this.addNote(toTitle(text));
     else this.status = 'No note added.';
     this.updateUi();
+  },
+
+  editInHeadset() {
+    if (this.stopListening) {
+      this.cancelListening();
+      this.status = 'Input stopped.';
+      return;
+    }
+    if (!hasKeyboard(this.scene)) {
+      this.status = 'This headset browser has no keyboard for editing.';
+      return;
+    }
+    const { id, title } = this.map.notes.find((note) => note.id === this.selected);
+    this.status = 'Change the text, then close the keyboard.';
+    this.stopListening = askForText({
+      initial: title,
+      onText: (text) => {
+        this.status = text;
+        this.menuStatus.setText(text);
+      },
+      onDone: (text) => {
+        this.cancelListening();
+        this.renameNote(id, text === title ? title : toTitle(text));
+      },
+    });
   },
 
   writeInHeadset(hint) {
@@ -1218,6 +1280,14 @@ AFRAME.registerComponent('spatial-mind-map', {
         } else {
           this.openNoteEditor();
         }
+        return;
+      case 'edit':
+        this.connecting = false;
+        if (inHeadset(this.scene)) {
+          this.editInHeadset();
+          break;
+        }
+        this.openNoteEditor(this.selected);
         return;
       case 'speak':
         if (inHeadset(this.scene)) {
