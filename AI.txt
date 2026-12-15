@@ -150,13 +150,46 @@ The work proceeded in small steps: request, change, automated check, feedback.
   desktop tools from part 1, because the menu in the scene offers the same.
 
 Verification by Claude Code
-All 20 automated tests passed after the last change to the code. Headset state, keyboard and speech recognition are
-simulated in these tests. Nothing was tested on a physical headset.
+All 20 automated tests passed after the last change to the code. Headset
+state, keyboard and speech recognition are simulated in these tests. Nothing
+was tested on a physical headset.
 
 
-PART 3: OWN CHANGES AND CHECKS BY THE GROUP
-To be completed by the group before submission.
-What we changed ourselves after the AI contributions:
-What we tested or checked ourselves (who, when, device, result):
-Other AI tools used, for example for the design image or the slides:
-Where our prompts are kept:
+PART 3: OWN WORK AND CHECKS BY THE GROUP
+Basis from the course
+- The 3D example hci-intro-a-frame, provided by the course: scene setup, lights,
+  camera rig, controllers, floor, wall and the original components.
+
+Our own work without AI tools
+- First version (2026-12-11, Git commit 659edb0, screenshot in
+  docs/first-version.png): we removed the kitchen objects from the example and
+  built our own scene with a welcome card, an AI summary card, a wrist menu
+  (Select, Connect, Undo, Redo) and a tutorial with four steps.
+- Adapted components for this version: hint-card, hint-button, face-camera and
+  tutorial-steps. Our changes are marked with "Group AC" in the code.
+- Landing page: slogan, start button and their texts.
+- Logo of MindWeb.
+
+Our contribution to the version built with AI
+- Concept: the presentation and storyboard, the scenario with Hannah and the
+  idea of a mind map that surrounds the viewer. The wrist menu and tutorial of
+  our first version are the starting point of Menu + and the demo.
+- The image with the visual design that the mind map follows.
+- Decisions: branches to the left and right, Follow me only while walking and
+  not when turning, slower walking, more pastel colors, suggestions that can be
+  skipped, a notice on AI, microphone and data, headset controls in the demo,
+  start in AR, the city in the background, dragging only unconnected notes and
+  no desktop tools.
+
+What we checked ourselves
+- 2026-12-15, on a computer in the browser: we tried the prototype after the
+  changes and reported what did not work or was hard to read, for example Follow
+  me, the look of the menu, the small text of the suggestions and a demo step
+  that cannot be done on a computer. These points were then changed.
+- Test on a headset (who, when, device, result): ______________________
+
+To be completed by the group
+- Code we changed ourselves after the AI contributions: ______________________
+- Other AI tools used, for example for the design image or the slides:
+  ______________________
+- Where our prompts are kept: ______________________
