@@ -6,8 +6,8 @@ Overview
   are marked in the code. The slogan and start button of the landing page
   (index.html) also come from this version.
 - Logo: designed by Group AC itself.
-- 2026-12-13: OpenAI Codex, see part 1.
-- 2026-12-15: Claude Code, see part 2.
+- 2026-12-13 and 2026-12-16: OpenAI Codex, see part 1.
+- 2026-12-15 and 2026-12-16: Claude Code, see part 2.
 - Own changes and checks by the group: see part 3.
 Most of the current code was written by AI. This file therefore documents our
 approach instead of marking every code block.
@@ -16,7 +16,8 @@ approach instead of marking every code block.
 PART 1: OPENAI CODEX
 Date: 2026-12-13
 Tool: OpenAI Codex (GPT-6.2-sol)
-This part describes the state on that date. Part 2 lists later changes.
+This part describes the state on that date. Part 2 lists later changes. The
+work with Codex on 2026-12-16 is described at the end of this part.
 
 Scope of this contribution
 The group supplied the MINDWEB presentation and grading sheet. In this session
@@ -80,9 +81,20 @@ Before submitting, the group should append its own edits, manual checks and
 headset test results, and record any other AI tools used. Keep the prompts from
 this session with the group's submission materials.
 
+Later contribution by Codex, 2026-12-16
+After our headset test, we used Codex again. These parts are marked with
+"AI-generated with Codex" in the code.
+- src/xr-mode.js and src/components/spatial-mind-map.js: the button in the menu
+  that switches between AR and VR in a headset.
+- src/utils/headset.js: a note is also added when the headset's keyboard closes
+  and the app is active again.
+- src/intro.js and src/components/spatial-mind-map.js: clearer instructions for
+  dictating with the keyboard.
+- tests/smoke.spec.js: tests for switching modes and closing the keyboard.
+
 
 PART 2: CLAUDE CODE
-Date: 2026-12-15
+Date: 2026-12-15 and 2026-12-16
 Tool: Claude Code (Anthropic), model Claude Opus 5.5
 
 Scope of this contribution
@@ -151,11 +163,14 @@ The work proceeded in small steps: request, change, automated check, feedback.
 - The group noticed that notes could not be changed afterwards and asked for a
   way to edit and delete them. It also questioned the order of the menu, which
   Claude Code then grouped by task.
+- On 2026-12-16 the group wanted to see AR and VR in the menu on a computer too.
+  Claude Code added these buttons, removed a package that stopped the build on
+  GitHub, and entered the group's test notes in ABGABE.txt and this file.
 
 Verification by Claude Code
 All 23 automated tests passed after the last change to the code. Headset
-state, keyboard and speech recognition are simulated in these tests. Nothing
-was tested on a physical headset.
+state, keyboard and speech recognition are simulated in these tests. Claude Code
+tested nothing on a physical headset. The group did, see part 3.
 
 
 PART 3: OWN WORK AND CHECKS BY THE GROUP
@@ -184,6 +199,13 @@ Our contribution to the version built with AI
 - Concept: the presentation and storyboard, the scenario with Hannah and the
   idea of a mind map that surrounds the viewer. The wrist menu and tutorial of
   our first version are the starting point of Menu + and the demo.
+- Ideas and HCI concepts: the ideas for the prototype came from us, and so did
+  concepts such as chunking (information in small, related groups) and 6DoF (the
+  viewer can turn, look and walk freely around the map).
+- Prompting: we wrote all prompts ourselves and worked iteratively. We described
+  our ideas, tried the result, and used what we noticed for the next prompt. The
+  AI tools wrote the code and also proposed solutions, which we accepted,
+  changed or rejected.
 - The image with the visual design that the mind map follows.
 - Decisions: branches to the left and right, Follow me only while walking and
   not when turning, slower walking, more pastel colors, suggestions that can be
@@ -196,10 +218,14 @@ What we checked ourselves
   changes and reported what did not work or was hard to read, for example Follow
   me, the look of the menu, the small text of the suggestions and a demo step
   that cannot be done on a computer. These points were then changed.
-- Test on a headset (who, when, device, result): ______________________
+- 2026-12-16, 12:00, on a headset, over a local cable connection: most features
+  worked as expected. Switching between AR and VR was unclear, so we added a
+  button to the menu with the help of Codex. Larger and Smaller have a limited
+  effect when standing in the same spot. Details are in ABGABE.txt under
+  Headset feedback.
+  Device: Meta Quest 3S (HMD 9ZC). Participants: 3.
 
-To be completed by the group
-- Code we changed ourselves after the AI contributions: ______________________
-- Other AI tools used, for example for the design image or the slides:
-  ______________________
-- Where our prompts are kept: ______________________
+Further information
+- Code we changed ourselves after the AI contributions: none.
+- Other AI tools used besides Codex and Claude Code: none.
+- Where our prompts are kept: stored in our Google Drive.

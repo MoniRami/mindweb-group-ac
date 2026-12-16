@@ -6,10 +6,8 @@ Code: https://github.com/MoniRami/mindweb-group-ac
 
 Open before submission
 [ ] Open the app link in a private window to check that it works for everyone.
-[ ] Test on the headset and fill in "Headset feedback" below.
 [ ] Copy the screenshots from test-results/ into the submission. Git ignores
     that folder, so they are not in the repository.
-[ ] Complete part 3 of AI.txt: own changes, own checks, other AI tools.
 
 Core flow
 1. Open the app and choose Start App. Before the first use, MindWeb explains AI
@@ -102,11 +100,22 @@ Iterations
   and text entry were also made available inside the scene.
 
 Headset feedback
-To be filled in by the group after testing.
-Date, device and number of participants:
-What worked:
+Date: 2026-12-16, 12:00
+Device: Meta Quest 3S (HMD 9ZC)
+Participants: 3
+Setup: we ran the app over a local cable connection instead of the public link.
+What worked: most features worked as expected, including the demo, colors,
+clicking, moving the menu, Follow me, Bring here, Undo/Redo and Connect. Voice
+input with Speak worked in the browser. It runs through the keyboard and has to
+be confirmed. AI suggestions could be selected.
 What caused problems:
-What we changed as a result:
+- Switching between AR and VR was unclear and inconvenient, because AR had to be
+  selected on the website before starting the app.
+- Adjust (Larger and Smaller) works only to a limited extent when the user
+  stands in the same spot. This is a minor inconvenience and does not affect
+  the other features.
+What we changed as a result: we added a button to the menu that switches between
+AR and VR. It works after a short wait. Adjust has not been changed.
 
 Prototype scope
 Working: introduction with choices, guided demo, text entry, editing and
@@ -116,12 +125,15 @@ priorities, suggestion review, following and adjusting the map, and a small
 body-relative shortcut that opens the full menu. Connections that would cross
 the viewer's place are routed around it.
 Depends on the device: voice input uses the speech recognition of the browser.
-Where it is missing, Speak opens the headset's keyboard, which may offer
-dictation. This has not yet been confirmed on a physical headset.
-Simulated: AI suggestions and explanations use prepared examples that are
-matched to a note by topic. The app makes no live request to an AI service.
+Where it is missing, Speak opens the headset's keyboard, where the text is
+dictated and confirmed. This worked in our headset test.
+Simulated: AI suggestions and explanations are static examples in the code that
+are matched to a note by topic. We only wanted to mock this feature, which was
+enough for the scope of the course. The app makes no live request to an AI
+service.
 Limits: notes are lost when the page is closed or reloaded. Titles have at
-most 32 characters.
+most 32 characters. Larger and Smaller have a limited effect when the user
+stands in the same spot.
 Storyboard items for future work: AI summaries and saving a map between visits.
 
 Verification
@@ -131,7 +143,7 @@ the introduction and demo, voice input with a simulated speech recognition,
 branch layout, colors, skipping suggestions, simulated grip, movement and
 rotation, the menu, map modes, gaze mode, and the introduction, demo and
 keyboard in a simulated headset state, in VR and partly in AR. They do not
-replace a test on a physical headset.
+replace a test on a physical headset, see Headset feedback.
 
 Sources
 The MindWeb logo was designed by Group AC itself.
