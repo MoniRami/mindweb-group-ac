@@ -16,7 +16,6 @@
     "test": "playwright test"
   },
   "dependencies": {
-    "@rolldown/binding-darwin-x64": "^1.2.19",
     "aframe": "^1.8.0"
   },
   "devDependencies": {
