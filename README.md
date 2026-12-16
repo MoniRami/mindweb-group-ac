@@ -21,7 +21,7 @@ Open the printed `https://localhost:5173` URL and accept the certificate warning
 
 ## Use it
 
-On the first visit, MindWeb explains AI suggestions, the microphone and your data, and offers a short demo. Open both again with **Demo & privacy**, or with **?** in the menu inside the scene. The demo describes the controls of a headset. On a desktop, use the matching controls below.
+After **Start App**, MindWeb explains AI suggestions, the microphone and your data, and offers a short demo. Open both again with **Demo & privacy**, or with **?** in the menu inside the scene. The demo describes the controls of a headset. On a desktop, use the matching controls below.
 
 | Action              | Desktop                               | Headset                                   |
 | ------------------- | ------------------------------------- | ----------------------------------------- |

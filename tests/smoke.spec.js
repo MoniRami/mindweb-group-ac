@@ -84,7 +84,12 @@ test('guided workflow: open the map, create and connect notes, then review a sug
   });
   await page.goto('/');
   await page.getByRole('link', { name: /Start App/i }).click();
-  await expect(page).toHaveURL(/\/mindweb\/$/);
+  // The start page always leads to the introduction, where viewers can start the demo.
+  await expect(page).toHaveURL(/\/mindweb\/\?demo=1$/);
+  const intro = page.getByRole('dialog', { name: 'Before you start' });
+  await expect(intro.getByRole('button', { name: 'Start demo' })).toBeVisible();
+  await intro.getByRole('button', { name: 'Continue without demo' }).click();
+  await expect(intro).toBeHidden();
   await expect(page.locator('[data-note-id]')).toHaveCount(5);
   const links = await page.locator('#mind-map').evaluate((el) => {
     const map = el.components['spatial-mind-map'];

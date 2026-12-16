@@ -5,7 +5,7 @@ App:  https://monirami.github.io/mindweb-group-ac/
 Code: https://github.com/MoniRami/mindweb-group-ac
 
 Core flow
-1. Open the app and choose Start App. Before the first use, MindWeb explains AI
+1. Open the app and choose Start App. Before Hannah begins, MindWeb explains AI
    suggestions, the microphone and what happens to the data. AI suggestions
    and voice input are off until Hannah turns them on.
    Evidence: 13-intro.png, in a headset 16-headset-intro.png
