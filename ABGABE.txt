@@ -4,6 +4,14 @@ Clickable prototype evidence
 App:  https://monirami.github.io/mindweb-group-ac/
 Code: https://github.com/MoniRami/mindweb-group-ac
 
+Hypothesis
+Users interacting with an AI-enhanced mind map generate a significantly greater
+number of ideas than users interacting with an XR mind map without AI
+assistance.
+The prototype makes this testable, but we have not tested it yet. The map works
+with and without AI suggestions, so a study could compare two groups by the
+number of notes they create. Step 5 shows the AI assistance.
+
 Core flow
 1. Open the app and choose Start App. Before the first use, MindWeb explains AI
    suggestions, the microphone and what happens to the data. AI suggestions
@@ -31,9 +39,12 @@ Core flow
    points at it, holds Grip and moves her hand. The connections follow. On a
    computer, notes that are not connected can be dragged with the mouse.
    Evidence: 18-drag-note.png (computer)
-5. Select Marketing and choose AI ideas. Why? explains the suggestion. Add
-   creates a note connected to Marketing. Skip shows the next idea and leaves
-   the map as it was.
+5. Select Marketing and choose AI ideas. This step is central to our
+   hypothesis: suggestions should help Hannah to find more ideas than she would
+   alone. MindWeb suggests an idea that matches the topic of the note, and she
+   stays in control: Why? explains the suggestion, Add creates a note connected
+   to Marketing, and Skip shows the next idea and leaves the map as it was.
+   Nothing is added without her decision.
    Evidence: 03-review-suggestion.png
 6. Choose one of ten named colors for the note or mark it as a priority. The
    star makes the priority recognizable without relying on color.
