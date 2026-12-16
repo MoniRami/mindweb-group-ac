@@ -124,7 +124,8 @@ const steps = [
   },
   {
     title: 'Add your own note',
-    text: 'Choose New note to write an idea, or Speak to say it. Close the keyboard to add it.',
+    // AI-generated with Codex based on the group's Quest test.
+    text: 'Choose New note to type, or Speak to dictate. For keyboard dictation, tap its microphone key. Select Done on the keyboard to add the note.',
     done: (now, start) => now.notes > start.notes,
   },
   {

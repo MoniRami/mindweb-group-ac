@@ -1,4 +1,5 @@
 import { askForText, hasKeyboard, inHeadset } from '../utils/headset.js';
+import { otherHeadsetMode, switchHeadsetMode } from '../xr-mode.js'; // AI-generated with Codex.
 import { ideasFor } from '../utils/ai-ideas.js';
 import { menuButton } from '../utils/menu-button.js';
 import { roundedRect } from '../utils/rounded-rect.js';
@@ -730,6 +731,13 @@ AFRAME.registerComponent('spatial-mind-map', {
         label,
       });
     }
+    // AI-generated with Codex. The switch is available from every immersive menu page.
+    register(undefined, 'switch-xr', [menuWidth / 2 - 0.45, 0.36], {
+      width: 0.32,
+      height: 0.12,
+      radius: 0.06,
+      fontSize: 0.035,
+    });
     register(undefined, 'open-intro', [menuWidth / 2 - 0.2, 0.36], {
       width: 0.12,
       height: 0.12,
@@ -1159,6 +1167,7 @@ AFRAME.registerComponent('spatial-mind-map', {
     const { id, title } = this.map.notes.find((note) => note.id === this.selected);
     this.status = 'Change the text, then close the keyboard.';
     this.stopListening = askForText({
+      session: this.scene.xrSession, // AI-generated with Codex for Quest keyboard dismissal.
       initial: title,
       onText: (text) => {
         this.status = text;
@@ -1183,6 +1192,7 @@ AFRAME.registerComponent('spatial-mind-map', {
     }
     this.status = hint;
     this.stopListening = askForText({
+      session: this.scene.xrSession, // AI-generated with Codex for Quest keyboard dismissal.
       onText: (text) => {
         this.status = text || hint;
         this.menuStatus.setText(this.status);
@@ -1192,7 +1202,8 @@ AFRAME.registerComponent('spatial-mind-map', {
   },
 
   dictateInHeadset() {
-    const keyboardHint = 'Use the microphone key on the keyboard, then close it.';
+    // AI-generated with Codex based on the group's Quest test.
+    const keyboardHint = 'Tap the keyboard microphone, speak, then select Done.';
     if (this.stopListening) {
       this.cancelListening();
       this.status = 'Voice input stopped.';
@@ -1329,6 +1340,13 @@ AFRAME.registerComponent('spatial-mind-map', {
         this.bodyMenuOpen = false;
         document.dispatchEvent(new CustomEvent('mindweb-open-intro'));
         break;
+      case 'switch-xr': // AI-generated with Codex.
+        switchHeadsetMode().then((problem) => {
+          if (!problem) return;
+          this.status = problem;
+          this.updateUi();
+        });
+        return;
       case 'bring-here':
         this.centerMapOnViewer();
         this.bringMapIntoView();
@@ -1419,7 +1437,11 @@ AFRAME.registerComponent('spatial-mind-map', {
     this.menuIdea.setText(openPage === 'idea' ? idea.title : '');
     this.menuWhy.setText(openPage === 'idea' && idea.explained ? idea.why : '');
     this.menuButtons.forEach(({ el, update, page }, action) => {
-      const visible = showPanel && (page === undefined || page === openPage);
+      // AI-generated with Codex. Desktop users already have the AR and VR header buttons.
+      const visible =
+        showPanel &&
+        (page === undefined || page === openPage) &&
+        (action !== 'switch-xr' || inHeadset(this.scene));
       const enabled =
         visible &&
         (action !== 'undo' || this.past.length > 0) &&
@@ -1438,6 +1460,10 @@ AFRAME.registerComponent('spatial-mind-map', {
       update({ active, enabled, ...(!enabled && { hover: false }) });
     });
     this.menuButtons.get('follow').update({ label: this.followViewer ? 'Following' : 'Follow me' });
+    // AI-generated with Codex.
+    this.menuButtons
+      .get('switch-xr')
+      .update({ label: `Switch to ${otherHeadsetMode().toUpperCase()}` });
     this.scene
       .querySelectorAll('[raycaster]')
       .forEach((el) => el.components.raycaster?.refreshObjects());

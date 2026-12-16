@@ -802,6 +802,61 @@ test('the AR and VR buttons start their mode or explain what is missing', async 
   expect(await page.evaluate(() => window.started)).toEqual(['VR']);
 });
 
+// AI-generated with Codex. Simulate both activation outcomes when switching immersive modes.
+test('the headset menu switches between AR and VR without losing notes', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'xr', {
+      value: { isSessionSupported: async () => true, addEventListener() {} },
+    });
+    Object.defineProperty(navigator, 'userActivation', { value: { isActive: false } });
+    document.hasFocus = () => false; // Quest can report this while returning from XR.
+  });
+  await openMap(page);
+  await page.evaluate(() => {
+    const scene = document.querySelector('a-scene');
+    const map = document.querySelector('#mind-map').components['spatial-mind-map'];
+    window.modeChanges = [];
+    const start = (mode) => {
+      window.modeChanges.push(`start ${mode}`);
+      scene.xrSession = {
+        async end() {
+          window.modeChanges.push(`end ${mode}`);
+          scene.xrSession = undefined;
+          scene.removeState(`${mode}-mode`);
+          scene.emit('exit-vr');
+        },
+      };
+      scene.addState(`${mode}-mode`);
+      scene.emit('enter-vr');
+    };
+    scene.enterAR = async () => start('ar');
+    scene.enterVR = async () => start('vr');
+    map.addNote('Keep this note');
+    map.act('toggle-body-menu');
+    start('vr');
+  });
+
+  const switchMode = page.locator('[data-map-action="switch-xr"]');
+  const clickSwitch = () => switchMode.evaluate((el) => el.emit('click'));
+  const message = page.locator('#xr-message');
+  const changes = () => page.evaluate(() => window.modeChanges);
+  const before = await graph(page);
+
+  await expect(switchMode).toHaveClass(/interactive/);
+  await clickSwitch();
+  await expect(message).toHaveText('Select AR to finish switching.');
+  await expect(page.getByRole('button', { name: 'AR', exact: true })).toBeFocused();
+  expect(await changes()).toEqual(['start vr', 'end vr']);
+  await page.getByRole('button', { name: 'AR', exact: true }).click();
+  expect(await changes()).toEqual(['start vr', 'end vr', 'start ar']);
+
+  await page.evaluate(() => (navigator.userActivation.isActive = true));
+  await clickSwitch();
+  await expect.poll(changes).toEqual(['start vr', 'end vr', 'start ar', 'end ar', 'start vr']);
+  await expect(message).toBeHidden();
+  expect(await graph(page)).toEqual(before);
+});
+
 test('in AR the floor and the skyline disappear and the introduction shows up in the room', async ({
   page,
 }) => {
@@ -845,7 +900,11 @@ test('in a headset the introduction, demo and keyboard work inside the scene', a
   // Simulated session: no real headset, but the state and keyboard support of one.
   await page.evaluate(() => {
     const scene = document.querySelector('a-scene');
-    scene.xrSession = { isSystemKeyboardSupported: true, addEventListener() {} };
+    // AI-generated with Codex to exercise Quest keyboard dismissal without blur.
+    scene.xrSession = Object.assign(new EventTarget(), {
+      isSystemKeyboardSupported: true,
+      visibilityState: 'visible',
+    });
     scene.addState('vr-mode');
   });
   await component("map.act('open-intro')");
@@ -869,7 +928,17 @@ test('in a headset the introduction, demo and keyboard work inside the scene', a
   await component("map.act('toggle-body-menu')");
   await press(menu('new-note'));
   await page.keyboard.type('campus survey');
-  await page.evaluate(() => document.activeElement.blur()); // closing the keyboard
+  // AI-generated with Codex. Finish on XR visibility changes and ignore a later blur.
+  await page.evaluate(() => {
+    const field = document.activeElement;
+    const { xrSession } = document.querySelector('a-scene');
+    for (const state of ['visible-blurred', 'visible']) {
+      xrSession.visibilityState = state;
+      xrSession.dispatchEvent(new Event('visibilitychange'));
+    }
+    field.dispatchEvent(new Event('blur'));
+  });
+  expect((await graph(page)).notes).toHaveLength(6);
   expect((await graph(page)).notes.at(-1).title).toBe('Campus survey');
   await expect.poll(progress).toBe('Demo · 7 of 8');
 

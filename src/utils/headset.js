@@ -22,10 +22,10 @@ export async function enterHeadset(scene, supportsAR = AFRAME.utils.device.check
 export const hasKeyboard = (scene) => Boolean(scene.xrSession?.isSystemKeyboardSupported);
 
 /**
- * Open the headset's keyboard. The text starts with `initial`. Calls onText(text) while the viewer writes and onDone(text) once
- * the keyboard is closed. Returns a function that closes it without calling onDone.
+ * Open the headset's keyboard. Show edits through onText and commit through onDone.
+ * Returns a function that closes the input without committing it.
  */
-export function askForText({ initial = '', onText, onDone }) {
+export function askForText({ session, initial = '', onText, onDone }) {
   // The keyboard belongs to a text field in the page. The field stays invisible but inside the
   // window, because the page would scroll to it otherwise.
   const field = document.createElement('input');
@@ -35,18 +35,30 @@ export function askForText({ initial = '', onText, onDone }) {
   field.style.cssText =
     'position:fixed;top:50%;left:50%;width:1px;opacity:0;border:0;padding:0;pointer-events:none';
   document.body.append(field);
-  let open = true;
+
+  // AI-generated with Codex. Also commit when the Quest session regains focus after typing.
+  const events = new AbortController();
+  const options = { signal: events.signal };
   const close = () => {
-    open = false;
+    events.abort();
     field.remove();
   };
-  field.addEventListener('input', () => onText?.(field.value));
-  field.addEventListener('blur', () => {
-    if (!open) return;
+  const finish = () => {
     const text = field.value.trim();
     close();
     onDone(text);
-  });
+  };
+  let keyboardShown = false;
+  session.addEventListener(
+    'visibilitychange',
+    () => {
+      if (session.visibilityState === 'visible-blurred') keyboardShown = true;
+      if (session.visibilityState === 'visible' && keyboardShown) finish();
+    },
+    options,
+  );
+  field.addEventListener('input', () => onText?.(field.value), options);
+  field.addEventListener('blur', finish, options);
   field.focus();
   return close;
 }
