@@ -223,10 +223,12 @@ What we checked ourselves
   me, the look of the menu, the small text of the suggestions and a demo step
   that cannot be done on a computer. These points were then changed.
 - 2026-12-16, 12:00, on a headset, over a local cable connection: most features
-  worked as expected. Switching between AR and VR was unclear, so we added a
-  button to the menu with the help of Codex. Larger and Smaller have a limited
-  effect when standing in the same spot. Details are in ABGABE.txt under
-  Headset feedback.
+  worked as expected. Adding a note with the headset's keyboard did not work at
+  first, and switching between AR and VR was unclear. We fixed the first and
+  added a button to the menu for the second, both with the help of Codex. We
+  tested adding notes again on the headset and it worked. Larger and Smaller
+  have a limited effect when standing in the same spot. Details are in
+  ABGABE.txt under Headset feedback.
   Device: Meta Quest 3S (HMD 9ZC). Participants: 3.
 
 Further information
