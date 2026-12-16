@@ -5,7 +5,7 @@ Overview
   the 3D example from the course. It is kept in first-version/, and our own
   parts are marked in the code. The slogan and start button of the landing page
   (index.html) also come from this version.
-- Logo: designed by ourselves.
+- Logo: we designed it ourselves.
 - 2026-12-13 and 2026-12-16: OpenAI Codex, see part 1.
 - 2026-12-15 and 2026-12-16: Claude Code, see part 2.
 - Our own work and checks: see part 3.
@@ -117,7 +117,8 @@ Code and content generated or substantially modified by Claude Code
 - src/utils/ai-ideas.js: matching by topic and 258 of the 266 suggestions. The
   other eight are from part 1, some with shortened explanations.
 - src/utils/map-summary.js: the simulated AI summary. It fills prepared
-  sentences with the notes on the map and uses no AI model.
+  sentences with the notes on the map and uses no AI model. The menu says that
+  it is simulated.
 - src/utils/speech.js, headset.js and settings.js: speech recognition, the
   headset's keyboard and saved choices.
 - src/utils/rounded-rect.js: round corners.
@@ -161,8 +162,8 @@ The work proceeded in small steps: request, change, automated check, feedback.
   unconnected notes and a start in AR, and decided to remove the sidebar with
   desktop tools from part 1, because the menu in the scene offers the same.
 - We noticed that notes could not be changed afterwards and asked for a way to
-  edit and delete them. We also questioned the order of the menu, which Claude
-  Code then grouped by task.
+  edit and delete them. We also questioned the order of the menu. Claude Code
+  proposed three groups by task, and we chose them.
 - On 2026-12-16 we wanted to see AR and VR in the menu on a computer too.
   Claude Code moved the buttons there from the top bar, removed a package that
   stopped the build on GitHub, and entered our test notes in ABGABE.txt and
@@ -203,8 +204,10 @@ Our contribution to the version built with AI
   idea of a mind map that surrounds the viewer. The wrist menu and tutorial of
   our first version are the starting point of Menu + and the demo.
 - Ideas and HCI concepts: the ideas for the prototype came from us, and so did
-  concepts such as chunking (information in small, related groups) and 6DoF (the
-  viewer can turn, look and walk freely around the map).
+  the concept of 6DoF (the viewer can turn, look and walk freely around the
+  map). We questioned the order of the menu, Claude Code proposed three groups,
+  and we chose them because they apply chunking (information in small, related
+  groups).
 - Prompting: we wrote all prompts ourselves and worked iteratively. We described
   our ideas, tried the result, and used what we noticed for the next prompt. The
   AI tools wrote the code and also proposed solutions, which we accepted,
@@ -233,5 +236,6 @@ What we checked ourselves
 
 Further information
 - Code we changed ourselves after the AI contributions: none.
-- Other AI tools used besides Codex and Claude Code: none.
+- Other AI tools used besides Codex and Claude Code: none. We also used Canva,
+  but none of its AI features.
 - Where our prompts are kept: stored in our Google Drive.

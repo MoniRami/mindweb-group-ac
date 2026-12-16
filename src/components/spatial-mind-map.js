@@ -1422,7 +1422,7 @@ AFRAME.registerComponent('spatial-mind-map', {
         this.connecting = false;
         this.suggestion = null;
         this.summaryOpen = true;
-        this.status = 'Made from the notes on your map.';
+        this.status = 'Simulated for this prototype.';
         break;
       case 'summary-ideas':
         this.selected = this.summary().next;

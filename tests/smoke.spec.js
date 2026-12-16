@@ -200,6 +200,7 @@ test('the summary describes the current map and leads to ideas', async ({ page }
     Priority: 'Target audience',
     'Next step': 'Add ideas to Product and Finances',
   });
+  await expect(page.locator('#map-status')).toHaveText('Simulated for this prototype.');
   await screenshot(page, '22-summary');
   await useTool(page, 'summary-ideas');
   expect(await selectedTitle(page)).toBe('Product');
