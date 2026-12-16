@@ -100,7 +100,7 @@ Code and content generated or substantially modified by Claude Code
   with the mouse, editing and deleting notes.
 - src/intro.js and src/components/guide-panel.js: notice on AI suggestions,
   microphone and data, and the demo on the page and in a headset.
-- src/xr-mode.js: the AR and VR buttons.
+- src/xr-mode.js: the AR and VR buttons, also in the menu on a computer.
 - src/components/skyline.js: the ground and the city in the background, which
   the group asked for.
 - src/components/keyboard-move.js: walking in the viewing direction.
@@ -153,7 +153,7 @@ The work proceeded in small steps: request, change, automated check, feedback.
   Claude Code then grouped by task.
 
 Verification by Claude Code
-All 22 automated tests passed after the last change to the code. Headset
+All 23 automated tests passed after the last change to the code. Headset
 state, keyboard and speech recognition are simulated in these tests. Nothing
 was tested on a physical headset.
 

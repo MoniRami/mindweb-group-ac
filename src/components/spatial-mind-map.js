@@ -1,5 +1,5 @@
 import { askForText, hasKeyboard, inHeadset } from '../utils/headset.js';
-import { otherHeadsetMode, switchHeadsetMode } from '../xr-mode.js'; // AI-generated with Codex.
+import { otherHeadsetMode, startMode, switchHeadsetMode } from '../xr-mode.js'; // AI-generated with Codex.
 import { ideasFor } from '../utils/ai-ideas.js';
 import { menuButton } from '../utils/menu-button.js';
 import { roundedRect } from '../utils/rounded-rect.js';
@@ -738,6 +738,18 @@ AFRAME.registerComponent('spatial-mind-map', {
       radius: 0.06,
       fontSize: 0.035,
     });
+    // Outside a headset the menu offers both modes in the same place.
+    [
+      ['enter-ar', 'AR', 0.53],
+      ['enter-vr', 'VR', 0.37],
+    ].forEach(([action, label, fromRight]) =>
+      register(undefined, action, [menuWidth / 2 - fromRight, 0.36], {
+        width: 0.15,
+        height: 0.12,
+        radius: 0.06,
+        label,
+      }),
+    );
     register(undefined, 'open-intro', [menuWidth / 2 - 0.2, 0.36], {
       width: 0.12,
       height: 0.12,
@@ -1347,6 +1359,10 @@ AFRAME.registerComponent('spatial-mind-map', {
           this.updateUi();
         });
         return;
+      case 'enter-ar':
+      case 'enter-vr':
+        this.status = startMode(action.slice(-2)) || this.status;
+        break;
       case 'bring-here':
         this.centerMapOnViewer();
         this.bringMapIntoView();
@@ -1437,11 +1453,12 @@ AFRAME.registerComponent('spatial-mind-map', {
     this.menuIdea.setText(openPage === 'idea' ? idea.title : '');
     this.menuWhy.setText(openPage === 'idea' && idea.explained ? idea.why : '');
     this.menuButtons.forEach(({ el, update, page }, action) => {
-      // AI-generated with Codex. Desktop users already have the AR and VR header buttons.
+      // AI-generated with Codex. The switch is for headsets, a computer shows AR and VR instead.
       const visible =
         showPanel &&
         (page === undefined || page === openPage) &&
-        (action !== 'switch-xr' || inHeadset(this.scene));
+        (action !== 'switch-xr' || inHeadset(this.scene)) &&
+        (!['enter-ar', 'enter-vr'].includes(action) || !inHeadset(this.scene));
       const enabled =
         visible &&
         (action !== 'undo' || this.past.length > 0) &&

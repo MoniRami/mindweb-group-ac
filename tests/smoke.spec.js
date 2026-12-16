@@ -800,6 +800,18 @@ test('the AR and VR buttons start their mode or explain what is missing', async 
   await page.getByRole('button', { name: 'VR', exact: true }).click();
   await expect(message).toBeHidden();
   expect(await page.evaluate(() => window.started)).toEqual(['VR']);
+
+  // The menu in the scene offers the same two buttons.
+  await page
+    .locator('#mind-map')
+    .evaluate((el) => el.components['spatial-mind-map'].act('toggle-body-menu'));
+  const menuButton = (action) => page.locator(`[data-map-action="${action}"]`);
+  await expect(menuButton('switch-xr')).not.toHaveClass(/interactive/);
+  await menuButton('enter-ar').evaluate((el) => el.emit('click'));
+  await expect(page.locator('#map-status')).toHaveText('AR needs a headset, such as Quest 3.');
+  await screenshot(page, '22-ar-vr-in-menu');
+  await menuButton('enter-vr').evaluate((el) => el.emit('click'));
+  expect(await page.evaluate(() => window.started)).toEqual(['VR', 'VR']);
 });
 
 // AI-generated with Codex. Simulate both activation outcomes when switching immersive modes.

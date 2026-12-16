@@ -80,6 +80,14 @@ export async function switchHeadsetMode() {
   }
 }
 
+// For the menu on a computer: does the same as the button in the header.
+// Returns a short explanation if the mode is not available.
+export function startMode(name) {
+  const { button, supported } = modes[name];
+  button.click();
+  return supported ? '' : `${name.toUpperCase()} needs a headset, such as Quest 3.`;
+}
+
 for (const [name, mode] of Object.entries(modes)) {
   mode.button.addEventListener('click', async () => {
     if (!mode.supported) {
