@@ -4,11 +4,6 @@ Clickable prototype evidence
 App:  https://monirami.github.io/mindweb-group-ac/
 Code: https://github.com/MoniRami/mindweb-group-ac
 
-Open before submission
-[ ] Open the app link in a private window to check that it works for everyone.
-[ ] Copy the screenshots from test-results/ into the submission. Git ignores
-    that folder, so they are not in the repository.
-
 Core flow
 1. Open the app and choose Start App. Before the first use, MindWeb explains AI
    suggestions, the microphone and what happens to the data. AI suggestions
