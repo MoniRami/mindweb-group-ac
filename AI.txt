@@ -8,9 +8,10 @@ Overview
 - Logo: designed by Group AC itself.
 - 2026-12-13 and 2026-12-16: OpenAI Codex, see part 1.
 - 2026-12-15 and 2026-12-16: Claude Code, see part 2.
-- Own changes and checks by the group: see part 3.
+- Own work and checks by the group: see part 3.
 Most of the current code was written by AI. This file therefore documents our
-approach instead of marking every code block.
+approach instead of marking every code block. Only our own parts and the Codex
+changes from 2026-12-16 are marked in the code.
 
 
 PART 1: OPENAI CODEX
@@ -75,11 +76,7 @@ The Ubuntu production build completed. An automated Chromium check covered
 note selection, creation and linking, suggestion explanation, dismissal and
 acceptance, and undo/redo. The body menu was tested with desktop clicks and
 simulated viewer and controller movement, including grip and note rotation.
-Physical headset testing remains for the group.
-
-Before submitting, the group should append its own edits, manual checks and
-headset test results, and record any other AI tools used. Keep the prompts from
-this session with the group's submission materials.
+Codex did not test on a physical headset. The group did later, see part 3.
 
 Later contribution by Codex, 2026-12-16
 After our headset test, we used Codex again. These parts are marked with
@@ -137,7 +134,8 @@ Code and content generated or substantially modified by Claude Code
   659edb0. Claude Code added the comments on authorship, also in hint-card,
   hint-button, face-camera and tutorial-steps. The scene itself is the group's.
 
-The text in the app, including the privacy notice, was written by Claude Code.
+The text in the app, including the privacy notice, was written by Claude Code,
+except for the instructions on dictation from Codex.
 The suggestions were generated in advance. No model is called at runtime and no
 notes are sent to an AI service.
 
@@ -215,8 +213,9 @@ Our contribution to the version built with AI
 - Decisions: branches to the left and right, Follow me only while walking and
   not when turning, slower walking, more pastel colors, suggestions that can be
   skipped, a notice on AI, microphone and data, headset controls in the demo,
-  start in AR, the city in the background, dragging only unconnected notes and
-  no desktop tools.
+  start in AR, the city in the background, dragging only unconnected notes with
+  the mouse, no desktop tools, editing and deleting notes, a clearer order of
+  the menu, AR and VR in the menu, and a simulated summary.
 
 What we checked ourselves
 - 2026-12-15, on a computer in the browser: we tried the prototype after the

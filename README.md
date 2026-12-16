@@ -47,7 +47,7 @@ Other tools in the menu:
 
 - Notes stay in the browser tab and are lost when you close or reload it.
 - Suggestions come from a prepared collection in `src/utils/ai-ideas.js` and are matched to a note by topic. The AI summary is simulated too: `src/utils/map-summary.js` fills prepared sentences with the notes on the map. The app makes no live request to an AI service.
-- Voice input uses the speech recognition of the browser, which may send the recording to its provider. Where it is missing, **Speak** opens the headset's keyboard, which may offer dictation.
+- Voice input uses the speech recognition of the browser, which may send the recording to its provider. Where it is missing, **Speak** opens the headset's keyboard. Tap its microphone key, speak and select **Done**.
 
 ## Try it on a Meta Quest
 
