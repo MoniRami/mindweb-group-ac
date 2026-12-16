@@ -39,13 +39,14 @@ Other tools in the menu:
 - **Connect** links the selected note to the next one you choose.
 - **Color** and **Priority** style the selected note.
 - **AI ideas** shows a suggestion for the selected note. Add it, or skip to the next. Turn suggestions off with **?**.
+- **Summary** gives an overview of the map: its size, the most developed topic, priorities and a next step. **Get ideas** continues with the topic that needs them most.
 - **Follow me** takes the map along while you walk. It does not turn with you.
 - **Bring here** places the map in front of you. **Adjust** changes its size, height and heading.
 
 ### Good to know
 
 - Notes stay in the browser tab and are lost when you close or reload it.
-- Suggestions come from a prepared collection in `src/utils/ai-ideas.js` and are matched to a note by topic. The app makes no live request to an AI service.
+- Suggestions come from a prepared collection in `src/utils/ai-ideas.js` and are matched to a note by topic. The AI summary is simulated too: `src/utils/map-summary.js` fills prepared sentences with the notes on the map. The app makes no live request to an AI service.
 - Voice input uses the speech recognition of the browser, which may send the recording to its provider. Where it is missing, **Speak** opens the headset's keyboard, which may offer dictation.
 
 ## Try it on a Meta Quest

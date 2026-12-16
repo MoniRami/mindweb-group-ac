@@ -1,6 +1,7 @@
 import { askForText, hasKeyboard, inHeadset } from '../utils/headset.js';
 import { otherHeadsetMode, startMode, switchHeadsetMode } from '../xr-mode.js'; // AI-generated with Codex.
 import { ideasFor } from '../utils/ai-ideas.js';
+import { summarize } from '../utils/map-summary.js';
 import { menuButton } from '../utils/menu-button.js';
 import { roundedRect } from '../utils/rounded-rect.js';
 import { settings, saveSettings } from '../utils/settings.js';
@@ -350,12 +351,13 @@ const menuPages = {
   main: {
     title: 'Map tools',
     bottom: -0.75,
-    // Grouped by what the viewer wants to do: add something, change a note, or use the map.
+    // Grouped by what the viewer wants to do: create something, change a note, or use the map.
     buttons: [
-      ...tileRow(0.06, 3, [
+      ...tileRow(0.06, 4, [
         ['new-note', 'New note'],
         ['speak', 'Speak'],
         ['suggest', 'AI ideas'],
+        ['summary', 'Summary'],
       ]),
       ...tileRow(-0.27, 5, [
         ['edit', 'Edit'],
@@ -374,6 +376,7 @@ const menuPages = {
     ],
   },
   idea: { title: 'AI idea', bottom: -0.19, buttons: [] },
+  summary: { title: 'AI summary', bottom: -0.72, buttons: [] },
   adjust: {
     title: 'Adjust map',
     bottom: -0.29,
@@ -411,6 +414,8 @@ const textButtons = [
   ['skip', 'Skip', column(1, 4), -0.08, 'idea'],
   ['why', 'Why?', column(2, 4), -0.08, 'idea'],
   ['close-idea', 'Close', column(3, 4), -0.08, 'idea'],
+  ['summary-ideas', 'Get ideas', column(2, 4), -0.61, 'summary'],
+  ['close-summary', 'Close', column(3, 4), -0.61, 'summary'],
   ['finish-color', 'Done', column(3, 4), -0.32, 'color'],
 ];
 
@@ -710,6 +715,11 @@ AFRAME.registerComponent('spatial-mind-map', {
     this.menuCaptions = [0.195, -0.135, -0.465].map((y) =>
       text(y, 1.11, 0.085, { weight: 700, color: accent }),
     );
+    // Heading and text for each line of the summary.
+    this.menuSummary = [0.185, -0.005, -0.195, -0.385].map((y) => [
+      text(y, menuWidth, 0.1, { weight: 700, color: accent, resolution: 1024 }),
+      text(y - 0.078, menuWidth, 0.125, { resolution: 1024 }),
+    ]);
     this.menuIdea = text(0.085, menuWidth, 0.155, { weight: 700, resolution: 1024 });
     this.menuWhy = text(-0.215, menuWidth, 0.21, { maxLines: 2, resolution: 1024 });
 
@@ -1089,6 +1099,7 @@ AFRAME.registerComponent('spatial-mind-map', {
     this.aiEnabled = enabled;
     if (settings.ai !== enabled) saveSettings({ ai: enabled });
     this.suggestion = null;
+    this.summaryOpen = false;
     this.connecting = false;
     this.status = enabled ? 'AI suggestions enabled.' : 'AI suggestions paused.';
     this.updateUi();
@@ -1248,6 +1259,11 @@ AFRAME.registerComponent('spatial-mind-map', {
   },
 
   // Offer the next idea for the selected note that is neither on the map nor skipped.
+  summary() {
+    const topicOf = (note) => pathToRoot(this.map, note).at(-2);
+    return summarize(this.map, noteLevels(this.map.links), topicOf);
+  },
+
   suggestNext() {
     const note = this.map.notes.find(({ id }) => id === this.selected);
     const titles = pathToRoot(this.map, note).map(({ title }) => title);
@@ -1291,6 +1307,7 @@ AFRAME.registerComponent('spatial-mind-map', {
         if (!this.bodyMenuOpen) {
           this.adjustMapOpen = false;
           this.colorsOpen = false;
+          this.summaryOpen = false;
         }
         break;
       case 'follow':
@@ -1400,6 +1417,22 @@ AFRAME.registerComponent('spatial-mind-map', {
         this.connecting = false;
         this.suggestNext();
         break;
+      case 'summary':
+        if (!this.aiEnabled) this.setAiEnabled(true);
+        this.connecting = false;
+        this.suggestion = null;
+        this.summaryOpen = true;
+        this.status = 'Made from the notes on your map.';
+        break;
+      case 'summary-ideas':
+        this.selected = this.summary().next;
+        this.summaryOpen = false;
+        this.suggestNext();
+        break;
+      case 'close-summary':
+        this.summaryOpen = false;
+        this.status = 'Map tools ready.';
+        break;
       case 'close-idea':
         this.suggestion = null;
         this.status = 'Map tools ready.';
@@ -1440,16 +1473,21 @@ AFRAME.registerComponent('spatial-mind-map', {
     let openPage = 'main';
     if (this.colorsOpen) openPage = 'color';
     else if (this.adjustMapOpen) openPage = 'adjust';
+    else if (this.summaryOpen) openPage = 'summary';
     else if (idea) openPage = 'idea';
     const { title, bottom } = menuPages[openPage];
     this.resizeMenu(openPage === 'idea' && idea.explained ? explanationBottom : bottom);
     this.menuTitle.setText(title);
     this.menuStatus.setText(this.status);
     const captions = {
-      main: ['Add', `Note · ${selected.title}`, 'Map'],
+      main: ['Create', `Note · ${selected.title}`, 'Map'],
       idea: [`For · ${selected.title}`],
     };
     this.menuCaptions.forEach(({ setText }, index) => setText(captions[openPage]?.[index] ?? ''));
+    const summary = openPage === 'summary' ? this.summary().lines : [];
+    this.menuSummary.forEach((labels, index) =>
+      labels.forEach(({ setText }, part) => setText(summary[index]?.[part] ?? '')),
+    );
     this.menuIdea.setText(openPage === 'idea' ? idea.title : '');
     this.menuWhy.setText(openPage === 'idea' && idea.explained ? idea.why : '');
     this.menuButtons.forEach(({ el, update, page }, action) => {
@@ -1473,7 +1511,7 @@ AFRAME.registerComponent('spatial-mind-map', {
         (action === 'follow' && this.followViewer) ||
         (action === 'priority' && Boolean(selected.priority)) ||
         action === `color-${colors.indexOf(selected.color)}` ||
-        ['accept', 'finish-color', 'finish-adjustment'].includes(action);
+        ['accept', 'summary-ideas', 'finish-color', 'finish-adjustment'].includes(action);
       update({ active, enabled, ...(!enabled && { hover: false }) });
     });
     this.menuButtons.get('follow').update({ label: this.followViewer ? 'Following' : 'Follow me' });

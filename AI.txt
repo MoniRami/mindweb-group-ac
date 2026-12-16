@@ -119,6 +119,8 @@ Code and content generated or substantially modified by Claude Code
 - src/utils/menu-button.js: menu tiles, including the drawn icons.
 - src/utils/ai-ideas.js: matching by topic and 258 of the 266 suggestions. The
   other eight are from part 1, some with shortened explanations.
+- src/utils/map-summary.js: the simulated AI summary. It fills prepared
+  sentences with the notes on the map and uses no AI model.
 - src/utils/speech.js, headset.js and settings.js: speech recognition, the
   headset's keyboard and saved choices.
 - src/utils/rounded-rect.js: round corners.
@@ -167,9 +169,11 @@ The work proceeded in small steps: request, change, automated check, feedback.
   too. Claude Code moved the buttons there from the top bar, removed a package
   that stopped the build on GitHub, and entered the group's test notes in
   ABGABE.txt and this file.
+- The group asked whether an AI summary was possible. Claude Code compared a
+  simulated and a real one, and the group chose the simulated one.
 
 Verification by Claude Code
-All 23 automated tests passed after the last change to the code. Headset
+All 24 automated tests passed after the last change to the code. Headset
 state, keyboard and speech recognition are simulated in these tests. Claude Code
 tested nothing on a physical headset. The group did, see part 3.
 

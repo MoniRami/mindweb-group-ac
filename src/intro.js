@@ -24,7 +24,7 @@ const voicePossible = speechSupported || onHeadset;
 const pages = [
   {
     title: 'AI suggestions',
-    text: 'MindWeb can suggest ideas that were generated with AI and match the topic of your note. They can be wrong, so check them before you rely on them. You decide what is added. Your notes are not sent to an AI service.',
+    text: 'MindWeb can suggest ideas that were generated with AI and match the topic of your note, and summarize your map. Both can be wrong, so check them before you rely on them. You decide what is added. Your notes are not sent to an AI service.',
     choices: [
       ['Turn on', { ai: true }],
       ['Leave off', { ai: false }],
@@ -135,7 +135,7 @@ const steps = [
   },
   {
     title: 'You are ready',
-    text: 'Try Edit, Color, Priority and Follow me in the menu. Choose AI ideas to get suggestions you can add or skip.',
+    text: 'Try Edit, Color, Priority and Follow me in the menu. Choose AI ideas to get suggestions you can add or skip, and Summary for an overview.',
   },
 ];
 

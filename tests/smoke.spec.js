@@ -170,6 +170,47 @@ test('guided workflow: open the map, create and connect notes, then review a sug
   expect(external).toEqual([]);
 });
 
+test('the summary describes the current map and leads to ideas', async ({ page }) => {
+  const problems = await openMap(page);
+  const summary = () =>
+    page
+      .locator('#mind-map')
+      .evaluate((el) => Object.fromEntries(el.components['spatial-mind-map'].summary().lines));
+  expect(await summary()).toEqual({
+    'At a glance': '4 main topics, 5 notes',
+    'Most developed': 'No topic has notes of its own yet',
+    Priority: 'Nothing marked yet',
+    'Next step': 'Add ideas to Management, Marketing and 2 more',
+  });
+
+  await page.locator('#mind-map').evaluate((el) => {
+    const map = el.components['spatial-mind-map'];
+    map.addNote('Target audience', 3);
+    map.addNote('Students in Berlin', 6); // belongs to Marketing through the note above
+    map.addNote('Team', 2);
+    map.addNote('Loose idea');
+    map.selected = 6;
+    map.act('priority');
+  });
+  await useTool(page, 'summary');
+  expect(await read(page, 'aiEnabled')).toBe(true);
+  expect(await summary()).toEqual({
+    'At a glance': '4 main topics, 9 notes, 1 not connected',
+    'Most developed': 'Marketing: Target audience and 1 more',
+    Priority: 'Target audience',
+    'Next step': 'Add ideas to Product and Finances',
+  });
+  await screenshot(page, '22-summary');
+  await useTool(page, 'summary-ideas');
+  expect(await selectedTitle(page)).toBe('Product');
+  expect(await read(page, 'suggestion')).toBeTruthy();
+  await useTool(page, 'close-idea');
+  await useTool(page, 'summary');
+  await useTool(page, 'close-summary');
+  expect(await read(page, 'summaryOpen')).toBe(false);
+  expect(problems).toEqual([]);
+});
+
 test('suggested notes branch out to the left and right, away from the root', async ({ page }) => {
   const problems = await openMap(page);
   const branches = await page.locator('#mind-map').evaluate((el) => {

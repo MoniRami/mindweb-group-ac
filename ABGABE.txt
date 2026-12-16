@@ -33,6 +33,10 @@ Core flow
    text tells Hannah what to do next. Undo and Redo revise the connection.
    Evidence: 05-body-menu-open.png, 08-new-note.png, 15-voice-input.png and
    02-connect-notes.png
+   In a headset, Hannah moves any note by hand, also a connected one: she
+   points at it, holds Grip and moves her hand. The connections follow. On a
+   computer, notes that are not connected can be dragged with the mouse.
+   Evidence: 18-drag-note.png (computer)
 5. Select Marketing and choose AI ideas. Why? explains the suggestion. Add
    creates a note connected to Marketing. Skip shows the next idea and leaves
    the map as it was.
@@ -50,9 +54,9 @@ Criteria and evidence
    or voice, revising links, reviewing optional suggestions, styling notes and
    arranging the map in space.
 2. Clarity: every menu tile has an icon and a label. The menu has three groups:
-   adding notes, changing the selected note, which is named, and using the map.
-   Active and unavailable tools look different. Branches have their own color,
-   and the size of a note shows its level.
+   creating notes and summaries, changing the selected note, which is named,
+   and using the map. Active and unavailable tools look different. Branches
+   have their own color, and the size of a note shows its level.
 3. Flow: the seven steps above follow one scenario from the first visit to
    refinement. The demo leads through the same steps inside the app.
 4. Tool use: A-Frame and WebXR power the interactive scene. The production
@@ -61,6 +65,8 @@ Criteria and evidence
    inconvenient, for example in a headset. She decides whether to use AI
    suggestions and voice input, after reading what happens to her data, and
    can change her choice later. She accepts or skips each suggestion.
+   In a headset she arranges her ideas by hand, as with real notes, and the
+   connections stay intact.
 6. Iteration: see the next section.
 
 Iterations
@@ -96,6 +102,9 @@ Iterations
   each color directly.
 - Skipping a suggestion used to bring back the same idea. It now moves on to
   the next one, and each main topic has 50 ideas.
+- The first version had an AI summary card as a placeholder. Summary in the menu
+  now describes the current map and suggests the next step.
+  Evidence: 22-summary.png
 - Because the prototype will be used with a headset, the introduction, demo
   and text entry were also made available inside the scene.
 
@@ -108,6 +117,9 @@ What worked: most features worked as expected, including the demo, colors,
 clicking, moving the menu, Follow me, Bring here, Undo/Redo and Connect. Voice
 input with Speak worked in the browser. It runs through the keyboard and has to
 be confirmed. AI suggestions could be selected.
+Connected notes could also be moved with the controller. We see this as an
+advantage for the user experience, because the map can be rearranged directly
+by hand.
 What caused problems:
 - Switching between AR and VR was unclear and inconvenient, because AR had to be
   selected on the website before starting the app.
@@ -121,20 +133,22 @@ Prototype scope
 Working: introduction with choices, guided demo, text entry, editing and
 deleting notes, spatial graph, XR controller manipulation, dragging unconnected
 notes with the mouse, buttons for AR and VR, connections, undo/redo, colors,
-priorities, suggestion review, following and adjusting the map, and a small
-body-relative shortcut that opens the full menu. Connections that would cross
-the viewer's place are routed around it.
+priorities, suggestion review, a simulated AI summary, following and adjusting
+the map, and a small body-relative shortcut that opens the full menu.
+Connections that would cross the viewer's place are routed around it.
 Depends on the device: voice input uses the speech recognition of the browser.
 Where it is missing, Speak opens the headset's keyboard, where the text is
 dictated and confirmed. This worked in our headset test.
 Simulated: AI suggestions and explanations are static examples in the code that
 are matched to a note by topic. We only wanted to mock this feature, which was
-enough for the scope of the course. The app makes no live request to an AI
-service.
+enough for the scope of the course. The AI summary is simulated as well: it
+fills prepared sentences with the notes on the map. The app makes no live
+request to an AI service.
 Limits: notes are lost when the page is closed or reloaded. Titles have at
 most 32 characters. Larger and Smaller have a limited effect when the user
 stands in the same spot.
-Storyboard items for future work: AI summaries and saving a map between visits.
+Storyboard items for future work: summaries by a real AI model and saving a map
+between visits.
 
 Verification
 Run npm test against the production build to regenerate the screenshots in
