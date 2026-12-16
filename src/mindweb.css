@@ -77,7 +77,12 @@ body {
 /* AR and VR form one control. */
 .xr-modes {
   display: flex;
-  margin-left: auto;
+}
+.xr-modes[hidden] {
+  display: none;
+}
+.topbar-gap {
+  flex: 1;
 }
 .xr-modes button:first-child {
   border-radius: 0.6rem 0 0 0.6rem;

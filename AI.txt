@@ -112,7 +112,7 @@ Code and content generated or substantially modified by Claude Code
   with the mouse, editing and deleting notes.
 - src/intro.js and src/components/guide-panel.js: notice on AI suggestions,
   microphone and data, and the demo on the page and in a headset.
-- src/xr-mode.js: the AR and VR buttons, also in the menu on a computer.
+- src/xr-mode.js: the AR and VR buttons.
 - src/components/skyline.js: the ground and the city in the background, which
   the group asked for.
 - src/components/keyboard-move.js: walking in the viewing direction.
@@ -163,9 +163,10 @@ The work proceeded in small steps: request, change, automated check, feedback.
 - The group noticed that notes could not be changed afterwards and asked for a
   way to edit and delete them. It also questioned the order of the menu, which
   Claude Code then grouped by task.
-- On 2026-12-16 the group wanted to see AR and VR in the menu on a computer too.
-  Claude Code added these buttons, removed a package that stopped the build on
-  GitHub, and entered the group's test notes in ABGABE.txt and this file.
+- On 2026-12-16 the group wanted to see AR and VR in the menu on a computer
+  too. Claude Code moved the buttons there from the top bar, removed a package
+  that stopped the build on GitHub, and entered the group's test notes in
+  ABGABE.txt and this file.
 
 Verification by Claude Code
 All 23 automated tests passed after the last change to the code. Headset

@@ -792,16 +792,8 @@ test('the AR and VR buttons start their mode or explain what is missing', async 
     scene.enterAR = async () => window.started.push('AR');
     scene.enterVR = async () => window.started.push('VR');
   });
-  const message = page.locator('#xr-message');
-  await page.getByRole('button', { name: 'AR', exact: true }).click();
-  await expect(message).toContainText('such as Quest 3');
+  await expect(page.locator('.xr-modes')).toBeHidden(); // the header stays free
   await expect(page.locator('.a-enter-vr')).toBeHidden();
-  await screenshot(page, '19-ar-vr-buttons');
-  await page.getByRole('button', { name: 'VR', exact: true }).click();
-  await expect(message).toBeHidden();
-  expect(await page.evaluate(() => window.started)).toEqual(['VR']);
-
-  // The menu in the scene offers the same two buttons.
   await page
     .locator('#mind-map')
     .evaluate((el) => el.components['spatial-mind-map'].act('toggle-body-menu'));
@@ -809,9 +801,9 @@ test('the AR and VR buttons start their mode or explain what is missing', async 
   await expect(menuButton('switch-xr')).not.toHaveClass(/interactive/);
   await menuButton('enter-ar').evaluate((el) => el.emit('click'));
   await expect(page.locator('#map-status')).toHaveText('AR needs a headset, such as Quest 3.');
-  await screenshot(page, '22-ar-vr-in-menu');
+  await screenshot(page, '19-ar-vr-buttons');
   await menuButton('enter-vr').evaluate((el) => el.emit('click'));
-  expect(await page.evaluate(() => window.started)).toEqual(['VR', 'VR']);
+  expect(await page.evaluate(() => window.started)).toEqual(['VR']);
 });
 
 // AI-generated with Codex. Simulate both activation outcomes when switching immersive modes.
@@ -861,6 +853,7 @@ test('the headset menu switches between AR and VR without losing notes', async (
   expect(await changes()).toEqual(['start vr', 'end vr']);
   await page.getByRole('button', { name: 'AR', exact: true }).click();
   expect(await changes()).toEqual(['start vr', 'end vr', 'start ar']);
+  await expect(page.locator('.xr-modes')).toBeHidden();
 
   await page.evaluate(() => (navigator.userActivation.isActive = true));
   await clickSwitch();

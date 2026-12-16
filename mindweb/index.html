@@ -20,7 +20,9 @@
         <span aria-hidden="true">/</span>
         Startup map
       </p>
-      <div class="xr-modes" role="group" aria-label="View in a headset">
+      <span class="topbar-gap"></span>
+      <!-- Only shown when a switch between AR and VR needs another click, see xr-mode.js. -->
+      <div class="xr-modes" role="group" aria-label="View in a headset" hidden>
         <button id="enter-ar" type="button" title="See the map in your real room">AR</button>
         <button id="enter-vr" type="button" title="See the map in a virtual city">VR</button>
       </div>

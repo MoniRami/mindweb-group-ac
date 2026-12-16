@@ -1,7 +1,9 @@
-// The AR and VR buttons in the header. Both are always shown. Where a mode is not available,
-// for example on a laptop, the button explains what is needed.
+// Starts AR and VR and switches between them. The viewer chooses a mode in the menu. The buttons
+// in the header only appear when a headset needs another click on the page to finish a switch.
 const scene = document.querySelector('a-scene');
 const message = document.getElementById('xr-message');
+const buttons = document.querySelector('.xr-modes');
+scene.addEventListener('enter-vr', () => (buttons.hidden = true)); // A-Frame sends it for AR too
 // AI-generated with Codex. Disable A-Frame's automatic session offers after scene setup.
 const disableDefaultControls = () => scene.setAttribute('xr-mode-ui', 'enabled: false');
 if (scene.hasLoaded) disableDefaultControls();
@@ -64,6 +66,7 @@ export async function switchHeadsetMode() {
     } finally {
       switching = false;
     }
+    buttons.hidden = false;
     show(`Select ${name.toUpperCase()} to finish switching.`, true);
     mode.button.focus();
   };
@@ -80,12 +83,13 @@ export async function switchHeadsetMode() {
   }
 }
 
-// For the menu on a computer: does the same as the button in the header.
+// For the menu outside a headset: does the same as the button in the header.
 // Returns a short explanation if the mode is not available.
 export function startMode(name) {
   const { button, supported } = modes[name];
+  if (!supported) return `${name.toUpperCase()} needs a headset, such as Quest 3.`;
   button.click();
-  return supported ? '' : `${name.toUpperCase()} needs a headset, such as Quest 3.`;
+  return '';
 }
 
 for (const [name, mode] of Object.entries(modes)) {

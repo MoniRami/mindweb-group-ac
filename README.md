@@ -54,7 +54,7 @@ Other tools in the menu:
 2. **USB:** enable developer mode on the Quest, install `adb`, plug in, run `npm run quest:usb`, then open `https://localhost:5173` on the Quest.
 3. **Same Wi-Fi:** `npm run dev`, open the printed `https://<laptop-ip>:5173` in Quest Browser, then _Advanced → Proceed_. University Wi-Fi often blocks this. If the server runs in WSL, the printed address is usually not reachable from other devices. Run it in Windows instead.
 
-Choose **Start demo** to begin directly in AR with your real room around the map, or in VR if the headset has no passthrough AR. You can also start either mode with the **AR** and **VR** buttons at the top or in the menu. AR needs a headset with passthrough, such as Quest 3 and 3S. To switch inside a headset, open the menu and choose **Switch to AR** or **Switch to VR**.
+Choose **Start demo** to begin directly in AR with your real room around the map, or in VR if the headset has no passthrough AR. You can also start either mode with the **AR** and **VR** buttons in the menu. AR needs a headset with passthrough, such as Quest 3 and 3S. To switch inside a headset, open the menu and choose **Switch to AR** or **Switch to VR**.
 
 ## URL parameters
 
@@ -92,7 +92,7 @@ mindweb/index.html      the map: scene, introduction and demo
 src/mindweb.js          entry point: imports A-Frame, then the components
 src/mindweb.css         styles of the page around the scene
 src/intro.js            introduction and demo, on the page and in a headset
-src/xr-mode.js          the AR and VR buttons
+src/xr-mode.js          starts AR and VR and switches between them
 src/components/
   spatial-mind-map.js   notes, links, layout and the menu in the scene
   guide-panel.js        text panel for the introduction and demo in a headset
