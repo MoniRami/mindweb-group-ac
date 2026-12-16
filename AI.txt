@@ -1,14 +1,15 @@
 MINDWEB — AI use declaration
 
 Overview
-- 2026-12-11: Group AC built the first version without AI tools, based on the
-  3D example from the course. It is kept in first-version/, and our own parts
-  are marked in the code. The slogan and start button of the landing page
+- 2026-12-11: we (Group AC) built the first version without AI tools, based on
+  the 3D example from the course. It is kept in first-version/, and our own
+  parts are marked in the code. The slogan and start button of the landing page
   (index.html) also come from this version.
-- Logo: designed by Group AC itself.
+- Logo: designed by ourselves.
 - 2026-12-13 and 2026-12-16: OpenAI Codex, see part 1.
 - 2026-12-15 and 2026-12-16: Claude Code, see part 2.
-- Own work and checks by the group: see part 3.
+- Our own work and checks: see part 3.
+
 Most of the current code was written by AI. This file therefore documents our
 approach instead of marking every code block. Only our own parts and the Codex
 changes from 2026-12-16 are marked in the code.
@@ -21,11 +22,11 @@ This part describes the state on that date. Part 2 lists later changes. The
 work with Codex on 2026-12-16 is described at the end of this part.
 
 Scope of this contribution
-The group supplied the MINDWEB presentation and grading sheet. In this session
-the user asked for a 6DoF mind map, a visual refinement and in-map AI suggestions.
-Codex translated the group's startup storyboard into an A-Frame scene and
-implemented the requested prototype interactions. The revised spatial layout and
-pastel palette are based on the group's storyboard (refined sketch, slide 4).
+We supplied the MINDWEB presentation and grading sheet. In this session we
+asked for a 6DoF mind map, a visual refinement and in-map AI suggestions. Codex
+translated our startup storyboard into an A-Frame scene and implemented the
+requested prototype interactions. The revised spatial layout and pastel palette
+are based on our storyboard (refined sketch, slide 4).
 
 Code and content generated or substantially modified by Codex
 - mindweb/index.html and src/mindweb.css: workspace layout, spatial scene and
@@ -36,7 +37,7 @@ Code and content generated or substantially modified by Codex
 - src/mindweb.js and vite.config.js: entry point and production build wiring.
 - tests/smoke.spec.js and playwright.config.js: rubric-based workflow checks
   and prototype screenshots.
-- ABGABE.txt: flow annotations and criteria evidence based on the group's slides.
+- ABGABE.txt: flow annotations and criteria evidence based on our slides.
 - AI.txt: this declaration.
 
 The in-app suggestion titles and explanations were authored with Codex in this
@@ -46,37 +47,37 @@ called at runtime and no map data is sent to an AI service.
 Process and iteration
 Codex first reviewed the existing scene, then used the prototype slide to
 prioritize creating spatial notes and connecting them. The optional Add, Skip
-and Why? interaction follows the refined sketch. The native A-Frame/WebXR camera
-and controller setup was reused and the graph was placed in world coordinates.
-The build entry was updated from the former stage pages to the MINDWEB page.
-The rubric-guided pass added opt-in demo suggestions and reversible styling.
-Codex reviewed the browser screenshots and moved new notes into available
-positions within the opening view after observing clipped cards.
-The first menu iteration followed a controller. The user clarified that a
-small body-relative shortcut should open the full menu. Codex reused the map
-actions and made the same spatial interaction available in the desktop demo.
-The Vite configuration also enables polling on Windows mounts in WSL so the
-running development server sees edits made in Windows.
-After the user specified that the viewer must stand in the map's center,
-Codex arranged starter notes in a world-space ring, placed new notes near
-the current heading or parent note, and routed crossings around the center.
-The user later approved a Follow me switch. It translates the ring with the
-viewer on the horizontal plane and can pin it in place again.
-Codex added the requested Adjust controls for recentering at the viewer and
-stepwise changes to size, height and heading.
-After reviewing the long lines in the 360° opening view, the user asked for
-the previous compact cluster. Codex restored it and kept placement around
-the viewer available for new notes.
-After the user pointed out the overlap between the body menu and sidebar,
-Codex made the desktop sidebar opt-in and moved desktop text entry to a
-small dialog shared by both entry points.
+and Why? interaction follows the refined sketch. The native A-Frame/WebXR
+camera and controller setup was reused and the graph was placed in world
+coordinates. The build entry was updated from the former stage pages to the
+MINDWEB page. The rubric-guided pass added opt-in demo suggestions and
+reversible styling. Codex reviewed the browser screenshots and moved new notes
+into available positions within the opening view after observing clipped cards.
+
+The first menu iteration followed a controller. We clarified that a small
+body-relative shortcut should open the full menu. Codex reused the map actions
+and made the same spatial interaction available in the desktop demo. The Vite
+configuration also enables polling on Windows mounts in WSL so the running
+development server sees edits made in Windows.
+
+After we specified that the viewer must stand in the map's center, Codex
+arranged starter notes in a world-space ring, placed new notes near the current
+heading or parent note, and routed crossings around the center. We later
+approved a Follow me switch. It translates the ring with the viewer on the
+horizontal plane and can pin it in place again. Codex added the requested
+Adjust controls for recentering at the viewer and stepwise changes to size,
+height and heading. After reviewing the long lines in the 360° opening view, we
+asked for the previous compact cluster. Codex restored it and kept placement
+around the viewer available for new notes. After we pointed out the overlap
+between the body menu and sidebar, Codex made the desktop sidebar opt-in and
+moved desktop text entry to a small dialog shared by both entry points.
 
 Verification by Codex
-The Ubuntu production build completed. An automated Chromium check covered
-note selection, creation and linking, suggestion explanation, dismissal and
+The Ubuntu production build completed. An automated Chromium check covered note
+selection, creation and linking, suggestion explanation, dismissal and
 acceptance, and undo/redo. The body menu was tested with desktop clicks and
 simulated viewer and controller movement, including grip and note rotation.
-Codex did not test on a physical headset. The group did later, see part 3.
+Codex did not test on a physical headset. We did later, see part 3.
 
 Later contribution by Codex, 2026-12-16
 After our headset test, we used Codex again. These parts are marked with
@@ -95,23 +96,22 @@ Date: 2026-12-15 and 2026-12-16
 Tool: Claude Code (Anthropic), model Claude Opus 5.5
 
 Scope of this contribution
-A group member described problems and wishes in a chat, often with screenshots,
-and decided between options. Claude Code wrote the code, ran the automated
-tests and checked screenshots. The group supplied the visual design of the
-mind map as an image, the logo, the screenshot of the first version and the
-grading sheet.
+We described problems and wishes in a chat, often with screenshots, and decided
+between options. Claude Code wrote the code, ran the automated tests and
+checked screenshots. We supplied the visual design of the mind map as an image,
+the logo, the screenshot of the first version and the grading sheet.
 
 Code and content generated or substantially modified by Claude Code
 - src/components/spatial-mind-map.js: layout to the left and right, visual
-  design after the group's image, ten colors and the color palette, menu with
-  icons and groups, Follow me, Bring here, matching the viewer's eye level,
-  skipping suggestions, voice and keyboard input, dragging unconnected notes
-  with the mouse, editing and deleting notes.
+  design after our image, ten colors and the color palette, menu with icons and
+  groups, Follow me, Bring here, matching the viewer's eye level, skipping
+  suggestions, voice and keyboard input, dragging unconnected notes with the
+  mouse, editing and deleting notes.
 - src/intro.js and src/components/guide-panel.js: notice on AI suggestions,
   microphone and data, and the demo on the page and in a headset.
 - src/xr-mode.js: the AR and VR buttons.
 - src/components/skyline.js: the ground and the city in the background, which
-  the group asked for.
+  we asked for.
 - src/components/keyboard-move.js: walking in the viewing direction.
 - src/utils/menu-button.js: menu tiles, including the drawn icons.
 - src/utils/ai-ideas.js: matching by topic and 258 of the 266 suggestions. The
@@ -124,59 +124,59 @@ Code and content generated or substantially modified by Claude Code
 - mindweb/index.html, src/mindweb.css, src/mindweb.js: introduction, demo card,
   voice input, color palette and logo.
 - index.html: colors, logo and links. The slogan and the Start App text are
-  from the group.
-- public/logo.png: the logo is the group's own design. Claude Code only cropped
-  and scaled the file.
+  from us.
+- public/logo.png: the logo is our own design. Claude Code only cropped and
+  scaled the file.
 - tests/smoke.spec.js and vite.config.js: new and adapted tests, build entry
   for the first version.
 - README.md, ABGABE.txt and this file: text based on the project and the chat.
-- first-version/ and src/first-version.js: restored from the group's Git commit
+- first-version/ and src/first-version.js: restored from our Git commit
   659edb0. Claude Code added the comments on authorship, also in hint-card,
-  hint-button, face-camera and tutorial-steps. The scene itself is the group's.
+  hint-button, face-camera and tutorial-steps. The scene itself is ours.
 
 The text in the app, including the privacy notice, was written by Claude Code,
-except for the instructions on dictation from Codex.
-The suggestions were generated in advance. No model is called at runtime and no
-notes are sent to an AI service.
+except for the instructions on dictation from Codex. The suggestions were
+generated in advance. No model is called at runtime and no notes are sent to an
+AI service.
 
 Process and iteration
 The work proceeded in small steps: request, change, automated check, feedback.
-- The group noticed that branches stacked above each other. Claude Code placed
-  them sideways and then applied the group's design image.
+- We noticed that branches stacked above each other. Claude Code placed them
+  sideways and then applied our design image.
 - The new design first broke clicking on notes. The existing tests failed while
   the previous version passed them, which led to the cause and the fix.
-- The group pointed out that viewers can turn all the way around. Long branches
-  now keep their direction, and notes can be read from behind.
-- The group reported several times that Follow me did not work. The causes were
-  a map behind the viewer, walking that ignored the viewing direction and keys
-  that were blocked after clicking a button. Turning the map along was tried
-  and dropped. The group decided that it follows walking only.
-- The group asked for a more appealing menu, more colors and more suggestions.
-  Live AI was considered and postponed.
-- The group asked for a demo, a notice and voice input, and later explained
-  that the prototype is used with a headset. Claude Code searched the web for
-  the abilities of the Quest browser, read Meta's guide to the keyboard in
-  WebXR and added versions that work inside the scene.
-- The group asked for a city in the background, AR and VR buttons, dragging of
+- We pointed out that viewers can turn all the way around. Long branches now
+  keep their direction, and notes can be read from behind.
+- We reported several times that Follow me did not work. The causes were a map
+  behind the viewer, walking that ignored the viewing direction and keys that
+  were blocked after clicking a button. Turning the map along was tried and
+  dropped. We decided that it follows walking only.
+- We asked for a more appealing menu, more colors and more suggestions. Live AI
+  was considered and postponed.
+- We asked for a demo, a notice and voice input, and later explained that the
+  prototype is used with a headset. Claude Code searched the web for the
+  abilities of the Quest browser, read Meta's guide to the keyboard in WebXR
+  and added versions that work inside the scene.
+- We asked for a city in the background, AR and VR buttons, dragging of
   unconnected notes and a start in AR, and decided to remove the sidebar with
   desktop tools from part 1, because the menu in the scene offers the same.
-- The group noticed that notes could not be changed afterwards and asked for a
-  way to edit and delete them. It also questioned the order of the menu, which
-  Claude Code then grouped by task.
-- On 2026-12-16 the group wanted to see AR and VR in the menu on a computer
-  too. Claude Code moved the buttons there from the top bar, removed a package
-  that stopped the build on GitHub, and entered the group's test notes in
-  ABGABE.txt and this file.
-- The group asked whether an AI summary was possible. Claude Code compared a
-  simulated and a real one, and the group chose the simulated one.
+- We noticed that notes could not be changed afterwards and asked for a way to
+  edit and delete them. We also questioned the order of the menu, which Claude
+  Code then grouped by task.
+- On 2026-12-16 we wanted to see AR and VR in the menu on a computer too.
+  Claude Code moved the buttons there from the top bar, removed a package that
+  stopped the build on GitHub, and entered our test notes in ABGABE.txt and
+  this file.
+- We asked whether an AI summary was possible. Claude Code compared a simulated
+  and a real one, and we chose the simulated one.
 
 Verification by Claude Code
-All 24 automated tests passed after the last change to the code. Headset
-state, keyboard and speech recognition are simulated in these tests. Claude Code
-tested nothing on a physical headset. The group did, see part 3.
+All 24 automated tests passed after the last change to the code. Headset state,
+keyboard and speech recognition are simulated in these tests. Claude Code
+tested nothing on a physical headset. We did, see part 3.
 
 
-PART 3: OWN WORK AND CHECKS BY THE GROUP
+PART 3: OUR OWN WORK AND CHECKS
 Basis from the course
 - The 3D example hci-intro-a-frame, provided by the course: scene setup, lights,
   camera rig, controllers, floor, wall and the original components.
