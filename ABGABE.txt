@@ -180,5 +180,8 @@ Sources
 We designed the MindWeb logo ourselves.
 Our MINDWEB presentation, refined storyboard (slide 4) and working prototype
 concept (slide 5). Grading Sheet for Improved Prototype Deliverable.
-Prototype screenshots show code and copy developed with Codex and Claude Code.
-See AI.txt.
+AI-generated content: the screenshots show code, screen layouts and texts
+developed with OpenAI Codex (2026-12-13 and 2026-12-16) and Claude Code
+(2026-12-15 and 2026-12-16). The menu icons and the city in the background were
+drawn in code by Claude Code. The suggestions were written by both tools. See
+AI.txt for the full declaration.

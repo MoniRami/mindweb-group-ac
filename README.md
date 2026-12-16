@@ -84,6 +84,15 @@ Group AC designed and wrote the first version without AI tools, based on the 3D 
 
 ![First version with welcome card, tutorial, wrist menu and AI summary](docs/first-version.png)
 
+## Use of AI tools
+
+We used AI tools, and most of the current code was written by them. [AI.txt](AI.txt) is our full AI declaration: tools and dates, the files each tool created or changed, our approach, and what we did and checked ourselves.
+
+| Tool                    | Date                   | Used for                                                                                                       |
+| ----------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------- |
+| OpenAI Codex            | 2026-12-13, 2026-12-16 | First version of the mind map, switch between AR and VR, fix for the headset's keyboard                        |
+| Claude Code (Anthropic) | 2026-12-15, 2026-12-16 | Design and layout in code, menu, introduction and demo, voice input, suggestions, summary, tests and documents |
+
 ## Project structure
 
 ```
@@ -107,6 +116,7 @@ src/utils/
 public/                 logo and local font
 tests/                  Playwright tests
 ABGABE.txt              core flow, criteria and evidence for the submission
+AI.txt                  AI declaration
 ```
 
 Some components in `src/components/`, such as `hint-card.js`, come from the course example and are only used by the first version.
