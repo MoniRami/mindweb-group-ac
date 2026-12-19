@@ -112,9 +112,9 @@ Iterations
   Evidence: 22-summary.png
 - Because the prototype will be used with a headset, the introduction, demo and
   text entry were also made available inside the scene.
-- Our headset test showed that closing the keyboard did not add the note. We
-  fixed this, tested it again on the headset and it worked. See Headset
-  feedback.
+- Our headset test showed that closing the keyboard or pressing the enter 
+  button on the keyboard did not add a new note. We fixed this, tested it again 
+  on the headset and it worked. See Headset feedback.
 
 Headset feedback
 Date: 2026-12-16, 12:00
@@ -122,26 +122,27 @@ Device: Meta Quest 3S (HMD 9ZC)
 Participants: 3
 Setup: we ran the app over a local cable connection instead of the public link.
 What worked: most features worked as expected, including the demo, colors,
-clicking, moving the menu, Follow me, Bring here, Undo/Redo and Connect. Voice
-input with Speak worked in the browser. It runs through the keyboard and has to
-be confirmed. AI suggestions could be selected.
-Connected notes could also be moved with the controller. We see this as an
-advantage for the user experience, because the map can be rearranged directly
-by hand.
+clicking on notes and connecting them, priority, moving the menu with Follow me, 
+Bring here, Undo/Redo. The user can walk around the map, look into all directions 
+and place the map wherever they like. In the Adjust Button Lower, Higher, Turn 
+left, Turn right, Center here successfully changed the map. Voice input with Speak 
+worked in the browser. It runs through the keyboard and has to be confirmed. AI 
+suggestions could be selected. Notes could also be moved with the controller. We 
+see this as an advantage for the user experience, because the map can be 
+rearranged directly by hand.
 What caused problems:
 - Adding a note did not work at first: after typing with the headset's keyboard
-  and closing it, the note was not added to the map.
+  and closing it or pressing the enter button, the note was not added to the map.
 - Switching between AR and VR was unclear and inconvenient, because AR had to be
   selected on the website before starting the app.
-- Adjust (Larger and Smaller) works only to a limited extent when the user
+- In Adjust (Larger and Smaller) works only to a limited extent when the user
   stands in the same spot. This is a minor inconvenience and does not affect
   the other features.
 What we changed as a result:
-- A note is now also added when the keyboard closes and the app is active again.
-  The instructions say to select Done on the keyboard. We tested it again on
-  the headset and it worked.
-- We added a button to the menu that switches between AR and VR. It works after
-  a short wait.
+- A new note can now be added with keyboard input. We tested it again on the 
+headset and it worked.
+- We added two buttons to the menu so the user can switch between AR and VR. It 
+works after a short wait.
 - Adjust has not been changed.
 
 Prototype scope
